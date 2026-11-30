@@ -5,7 +5,8 @@ end-users driving the CLI — that's in `skills/` and `README.md`).
 
 ## What this is
 
-A TypeScript/Node.js CLI for the EasyParcel Open API (v2026-03), bundled to a single
+A TypeScript/Node.js CLI for the EasyParcel Open API (v2026-03) and the organization
+product APIs (AI Agent, WhatsApp, Email, Workflow), bundled to a single
 ESM file with `tsup`. Binaries: `easyparcel` and `ep`. Built for AI-agent use: JSON
 output, stable exit codes, a self-describing operation catalog, AI Skills, and an MCP server.
 
@@ -33,7 +34,8 @@ src/
     oauth.ts          PKCE, auth URL, token/refresh/client_credentials, loopback server, openUrl.
     tokens.ts         getValidAccessToken / doRefresh / expiry handling / maybePersist.
     http.ts           Low-level node:http(s) request (handles GET-with-body; fetch can't).
-    client.ts         apiRequest(): version prefix, bearer auth, target headers, 401 refresh-retry, 429/network backoff.
+    client.ts         apiRequest(): host (shipping API with version prefix, or the organization API host),
+                      bearer auth, target headers, 401 refresh-retry, 429/network backoff.
     target.ts         resolveTarget() (--account/--organization > env > profile default), X-Account-Id /
                       X-Organization-Id headers, hints for the target error codes.
     jwt.ts            Unverified JWT payload reads (identity token, exp) for UX only.
@@ -44,7 +46,8 @@ src/
   operations/         SINGLE SOURCE OF TRUTH for the API surface (drives CLI + MCP):
     types.ts          Operation interface + schema helpers (str/num/obj/...).
     shipment.ts courier.ts ondemand.ts account.ts organization.ts einvoice.ts address.ts
-    index.ts          OPERATIONS[], getOperation(), mcpToolName().
+    ai-agent.ts whatsapp.ts email.ts workflow.ts   organization APIs (host: "org")
+    index.ts          OPERATIONS[], getOperation(), mcpToolName(), requestParts().
   cli/                Commander wiring:
     global.ts         addGlobalOptions(), buildLongHelp().
     run.ts            executeOperation() (shared w/ MCP), reportEnvelope(), runOperation() (+dry-run).
@@ -68,6 +71,11 @@ src/
 - **Don't throw on API errors.** `apiRequest` returns the envelope; `reportEnvelope`
   decides the exit code. Only throw `CliError` for usage/auth/network problems.
 - **Mutating ops** set `mutating: true` → they gain `--dry-run` and MCP `destructiveHint`.
+- **Organization APIs** (`host: "org"`) go to `org_api_base_url` (default https://app.easyparcel.com)
+  with their path as written (`open-api/<product>/v1/...`, no version prefix) and `scope: "organization"`.
+  `{name}` in a path is filled from the request field of that name; `queryParams` ("all" or a field
+  list) sends fields in the query string. Every GET there uses `queryParams: "all"` or `body: "none"`.
+  The default shipping account is never sent to that host (an explicit `--account` on `ep api` is).
 - **Precedence**: flag > env > config > default, centralized in `buildContext`.
 - Global flags are duplicated on leaf commands (without defaults) so they parse before
   OR after the subcommand; the preAction hook reads `optsWithGlobals()`.
@@ -81,7 +89,8 @@ src/
 
 ## Adding an operation (example)
 1. Add an `Operation` to the right `src/operations/<group>.ts` (id, command, method, path,
-   `body`, `schema`, `example`, `mutating?`, `pagination?`).
+   `body`, `schema`, `example`, `mutating?`, `pagination?`; for an organization API also
+   `host: "org"`, `scope: "organization"`, `{id}` path placeholders and `queryParams`).
 2. `npm run typecheck && npm run build`.
 3. Verify: `ep describe <group>.<command>`, `ep <group> <command> --help`, and that it
    appears in the MCP `tools/list`.

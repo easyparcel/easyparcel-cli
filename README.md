@@ -1,7 +1,8 @@
 # EasyParcel CLI
 
-Ship parcels, compare courier rates, track deliveries, and check your wallet — straight
-from your terminal or through your favourite AI assistant.
+Ship parcels, compare courier rates, track deliveries, and check your wallet — and run your
+organization's AI Agent, WhatsApp, Email and Workflow — straight from your terminal or through
+your favourite AI assistant.
 
 `easyparcel-cli` is the command‑line tool for the [EasyParcel](https://easyparcel.com)
 Open API (Malaysia & Singapore). It's friendly for people **and** built for AI agents
@@ -57,7 +58,7 @@ ep login --device
 The approval page names the computer (`EasyParcel CLI on <host>`); set `EASYPARCEL_DEVICE_NAME`
 to show a different label. Only approve codes you started yourself.
 
-Other ways in: `--with-token` checks a personal access token piped on stdin (see section 4),
+Other ways in: `--with-token` checks a personal access token piped on stdin (see section 5),
 `--non-interactive` fails instead of waiting for a person.
 
 Check anytime, and sign out (this also revokes the session on the server):
@@ -80,7 +81,7 @@ Or store a default for this profile, so `--account` is only needed to pick anoth
 ep account use 123456        # ep account use --clear to drop it
 ```
 The account is chosen in this order: `--account` > `EASYPARCEL_ACCOUNT_ID` > the profile
-default > none. Organizations (WhatsApp, AI agent) work the same way: `ep org list`,
+default > none. Organizations (AI Agent, WhatsApp, Email, Workflow) work the same way: `ep org list`,
 `--organization <id|ref>`, `EASYPARCEL_ORGANIZATION_ID`, `ep org use <id|ref>`.
 If a command answers *"This login covers all your accounts. Name one…"*, it needs an account.
 
@@ -145,7 +146,57 @@ The same edges are in `ep describe` (`prerequisites`) and in every MCP tool desc
 
 ---
 
-## 3. Use it with AI (ChatGPT / Claude / Cursor)
+## 3. Organization products: AI Agent, WhatsApp, Email, Workflow
+
+Your organization's products have their own commands. Each one acts on an organization, so pick
+it first:
+```bash
+ep org list                  # ORG_ID REF NAME ROLE WHATSAPP AI_AGENT
+ep org use ABCDEF            # or --organization ABCDEF on each command
+```
+
+| What you want | Command |
+|---|---|
+| AI agents and their usage | `ep ai-agent list`, `ep ai-agent usage` |
+| Change an agent and put it live | `ep ai-agent update --data '{"agent_id":42,"system_prompt":"…","publish":true}'` |
+| Try an agent without a real customer | `ep ai-agent test-chat --data '{"agent_id":42,"message":"How long does delivery take?"}'` |
+| Knowledge bases and documents | `ep ai-agent kb-list`, `ep ai-agent doc-upload`, `ep ai-agent doc-get` |
+| Conversations waiting for a person | `ep ai-agent conversation-list --data '{"status":"handoff"}'` |
+| WhatsApp numbers, usage, templates | `ep whatsapp info`, `ep whatsapp template-list --data '{"status":"APPROVED"}'` |
+| Send a WhatsApp template | `ep whatsapp send-template --data '{"template_name":"order_update","recipients":["+60123456789"]}'` |
+| What was sent, and how it went | `ep whatsapp history`, `ep whatsapp batch-list`, `ep whatsapp message-stats` |
+| Email quota, templates, contacts | `ep email quota`, `ep email template-list`, `ep email contact-list` |
+| Send an email | `ep email send --data @email.json` or `ep email send-template --data @send.json` |
+| Email results | `ep email send-history`, `ep email stats-summary --data '{"date_from":"2026-11-01","date_to":"2026-11-30"}'` |
+| Workflows and their runs | `ep workflow list`, `ep workflow run-list --data '{"status":"failed"}'` |
+| Draft a workflow and try it | `ep workflow create`, `ep workflow save-draft`, `ep workflow replay` |
+| Switch a workflow off | `ep workflow disable --data '{"workflow_id":12}'` |
+
+Ids (`agent_id`, `template_id`, `workflow_id`, …) and list filters go in `--data` like any other
+field. Each command's `--help` says where its ids come from, and `ep describe` lists them all.
+Commands that change something or send messages are marked mutating and take `--dry-run`.
+
+Some things stay in the portal on purpose: buying AI tokens, publishing or enabling a workflow,
+approving workflow actions, and email or WhatsApp settings. CRM and Accounting are not available
+through the API yet.
+
+These APIs are served from `https://app.easyparcel.com` (`/open-api/ai-agent/v1`, `/open-api/waba/v1`,
+`/open-api/email/v1`, `/open-api/workflow/v1`). Point the CLI elsewhere with `--org-api-base-url`,
+`EASYPARCEL_ORG_API_BASE_URL` or `ep config set org_api_base_url <url>`. They receive the
+organization as `X-Organization-Id`, but never your default shipping account; an explicit
+`--account` on `ep api` is passed on. Anything without a command is reachable raw:
+```bash
+ep api GET open-api/waba/v1/blocklist
+ep api GET open-api/email/v1/templates --query '{"limit":50}'
+ep api GET open-api/ai-agent/v1 --no-auth      # an API's own index: every route, with examples
+```
+Both sign-in methods work here: an `ep login` sign-in, or a personal access token (`epat_…`) created
+with the product's scopes: `<product>:read` for reads, plus `<product>:write` to change or send
+(`ai_agent`, `whatsapp`, `email`, `workflow`). Your organization role still applies.
+
+---
+
+## 4. Use it with AI (ChatGPT / Claude / Cursor)
 
 This is what the CLI is really built for. Two ways:
 
@@ -165,8 +216,10 @@ Restart the app, log in once with `ep login`, and then just chat:
 *"Compare rates from 11950 to 55100 for a 1 kg parcel"* — the assistant runs it for you.
 
 With an all-accounts login the assistant first calls **`ep_account_list`** (and
-**`ep_organization_list`** for WhatsApp / AI-agent work), then passes **`account_id`**
-(or `organization_id`) on each tool call — every tool accepts both. Without them the
+**`ep_organization_list`** for AI Agent, WhatsApp, Email and Workflow work), then passes **`account_id`**
+(or `organization_id`) on each tool call — every tool accepts both. The organization tools
+(`ep_ai_agent_*`, `ep_whatsapp_*`, `ep_email_*`, `ep_workflow_*`) say in their description that they
+need `organization_id`. Without them the
 profile default from `ep account use` (or `EASYPARCEL_ACCOUNT_ID`) applies. Each tool description
 ends with its prerequisites (e.g. `service_id from ep_shipment_quote`), so the assistant fetches
 ids instead of guessing them.
@@ -205,7 +258,8 @@ Tool arguments `account_id` / `organization_id` choose the target per call; the 
 own defaults never apply to a client's token.
 
 **Narrow the tool surface** with `EP_MCP_ALLOWED_OPERATIONS`, a comma-separated list of
-operation ids or tool names (see `ep describe`). Unset means every operation. The hosted
+operation ids or tool names (see `ep describe`). Unset means every operation, the organization
+tools included. The hosted
 ChatGPT broker, for example, runs with the read-only set
 `shipment.quote,shipment.list,shipment.details,shipment.track,shipment.insurance-quote,courier.list,courier.dropoff-points,account.list`;
 `account.list` is how an "All my shipping accounts" sign-in finds the `account_id` the other tools take.
@@ -215,12 +269,13 @@ without `organization.list`), the server still starts and logs a warning, but ad
 
 ---
 
-## 4. For automation / servers (no browser)
+## 5. For automation / servers (no browser)
 
 Set a token in the environment and the CLI runs fully unattended:
 ```bash
 export EASYPARCEL_ACCESS_TOKEN=...     # (and EASYPARCEL_REFRESH_TOKEN to auto‑renew)
 export EASYPARCEL_ACCOUNT_ID=123456    # the account to act on (personal access tokens / all-accounts logins)
+export EASYPARCEL_ORGANIZATION_ID=ABCDEF   # the organization, for ep ai-agent / whatsapp / email / workflow
 ep wallet
 ```
 To check a token before a job uses it, pipe it in — it is validated (it reports how many
@@ -249,9 +304,10 @@ binary, it points you to the latest release. The `npx … mcp` setup auto‑uses
 - **Where things are saved:** config in `~/.easyparcel/`; login tokens in the OS keychain
   (`ep auth status` shows `"storage"`), or in `~/.easyparcel/credentials.json` (readable only by
   you) on machines without one.
-- **Live, not a demo:** the CLI talks to the live EasyParcel API at `api.easyparcel.com`, with
-  the account you signed in with. There is no sandbox, so use `--dry-run` for anything that
-  spends credit (booking, cancelling).
+- **Live, not a demo:** the CLI talks to the live EasyParcel API at `api.easyparcel.com` (and the
+  organization APIs at `app.easyparcel.com`), with the account you signed in with. There is no
+  sandbox, so use `--dry-run` for anything that spends credit or sends messages (booking,
+  cancelling, WhatsApp and email sends).
 - **Exit codes** (for scripts): `0` ok · `2` usage error · `3` not logged in · `4` not found ·
   `5` bad input · `6` rate‑limited · `7` some batch items failed (with `--fail-on-item-error`) ·
   `8` network · `9` forbidden (signed in, but not allowed: scope, owner-only or another account).
