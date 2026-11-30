@@ -31,14 +31,15 @@ function mergeQuery(own: RunInput["query"], fields: Record<string, string> | und
 /** Execute an operation and return the resulting envelope (no printing). Shared by CLI + MCP. */
 export async function executeOperation(ctx: RuntimeContext, op: Operation, input: RunInput = {}): Promise<Envelope> {
   const given = op.body === "none" ? undefined : input.body;
+  // Path placeholders and query fields (organization APIs); the shipping API's input stays the body.
+  // First, so a missing path id is named, with where it comes from, rather than "requires a body".
+  const parts = requestParts(op, given);
   if (op.bodyRequired && (given === undefined || given === null)) {
     throw new CliError(
       `'${op.id}' requires a request body. Provide --data '<json>' (or --data @file.json, or --data - for stdin).`,
       ExitCode.USAGE,
     );
   }
-  // Path placeholders and query fields (organization APIs); the shipping API's input stays the body.
-  const parts = requestParts(op, given);
   const body = parts.body;
   const host = op.host ?? "api";
 

@@ -23,6 +23,7 @@ import { getMcpOperations, missingTargetListings, MCP_ALLOWED_OPERATIONS_ENV } f
 import { GROUPS, OPERATIONS, cliCommand, getOperation, mcpToolName, pathParams, requestParts, targetScope } from "../src/operations";
 import type { Operation } from "../src/operations/types";
 import { CliError, ExitCode } from "../src/core/errors";
+import { SKILL_FILES } from "../src/generated/skills";
 
 const raw = vi.mocked(rawRequest);
 const ok = { status: 200, headers: { "content-type": "application/json" }, body: JSON.stringify({ status_code: 200, message: "Success", data: {} }) };
@@ -135,6 +136,14 @@ describe("organization operations: catalogue", () => {
     }
   });
 
+  it("ship with a bundled skill that covers every group", () => {
+    const skill = SKILL_FILES.find((f) => f.path === "easyparcel-org-products/SKILL.md");
+    expect(skill).toBeDefined();
+    for (const group of ["ai-agent", "whatsapp", "email", "workflow"]) expect(skill!.content).toContain(`ep ${group} `);
+    expect(skill!.content).toContain("CRM and Accounting have no API yet");
+    expect(skill!.content).not.toContain("\r");
+  });
+
   it("CLI command names", () => {
     expect(cliCommand("email.send-template")).toBe("ep email send-template");
     expect(cliCommand("ai-agent.test-chat")).toBe("ep ai-agent test-chat");
@@ -163,6 +172,16 @@ describe("organization operations: request shape", () => {
       expect(req.body === undefined ? null : JSON.parse(req.body), id).toEqual(body);
       expect(req.headers["Content-Type"], id).toBe(body === null ? undefined : "application/json");
     }
+  });
+
+  it("a command run without --data names the missing id and its source", async () => {
+    const ctx = buildContext({ quiet: true, organization: "ABCDEF" });
+    await expect(executeOperation(ctx, getOperation("email.template-get")!)).rejects.toThrow(
+      /needs template_id: .* It comes from `ep email template-list` \(templates\[\]\.id\)/,
+    );
+    // without a path id the usual body check still applies
+    await expect(executeOperation(ctx, getOperation("email.send")!)).rejects.toThrow(/requires a request body/);
+    expect(raw).not.toHaveBeenCalled();
   });
 
   it("follows org_api_base_url", async () => {
