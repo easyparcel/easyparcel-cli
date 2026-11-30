@@ -1,6 +1,6 @@
 import { Command } from "commander";
 import type { Operation } from "../operations/types";
-import { prerequisiteLines } from "../operations";
+import { endpointLabel, prerequisiteLines } from "../operations";
 
 /**
  * Attach the global options. Defined WITHOUT commander-level defaults so that
@@ -15,6 +15,7 @@ export function addGlobalOptions(cmd: Command, opts: { includeColor?: boolean } 
     .option("--account <id>", "Shipping account to act on (X-Account-Id); see `ep account list`")
     .option("--organization <id>", "Organization id or 6-letter ref to act on (X-Organization-Id); see `ep org list`")
     .option("--base-url <url>", "API base URL")
+    .option("--org-api-base-url <url>", "Organization API base URL (AI Agent, WhatsApp, Email, Workflow)")
     .option("--api-version <version>", "API version prefix (e.g. 2026-03)")
     .option("-f, --format <format>", "Output format: json | pretty | table | ndjson | csv")
     .option("--data-only", "Print only the response `data`, not the full envelope")
@@ -48,7 +49,12 @@ export function buildLongHelp(op: Operation): string {
     lines.push("", "Before you call this (fetch these values first, never guess them):", ...before.map((l) => "  " + l));
   }
   if (op.body !== "none") {
-    lines.push("", "Request body: --data '<json>' | --data @file.json | --data -  (stdin)");
+    lines.push(
+      "",
+      op.host === "org"
+        ? "Request fields: --data '<json>' | --data @file.json | --data -  (stdin); ids in the path and query parameters are read from it"
+        : "Request body: --data '<json>' | --data @file.json | --data -  (stdin)",
+    );
   }
   if (op.example !== undefined) {
     lines.push("", "Example body:", indent(JSON.stringify(op.example, null, 2)));
@@ -56,6 +62,14 @@ export function buildLongHelp(op: Operation): string {
   if (op.examples?.length) {
     lines.push("", "Examples:", ...op.examples.map((e) => "  " + e));
   }
-  lines.push("", `Endpoint: ${op.method} /open_api/{version}/${op.path}`);
+  if (op.host === "org") {
+    lines.push(
+      "",
+      `Endpoint: ${endpointLabel(op)} on the organization API (org_api_base_url, default https://app.easyparcel.com).`,
+      "Sends X-Organization-Id from --organization, EASYPARCEL_ORGANIZATION_ID or `ep org use`; your default shipping account is not sent.",
+    );
+  } else {
+    lines.push("", `Endpoint: ${endpointLabel(op)}`);
+  }
   return lines.join("\n");
 }

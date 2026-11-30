@@ -5,9 +5,17 @@ import { userAgent } from "./version";
 import { getValidAccessToken, doRefresh } from "./tokens";
 import { targetHeaders } from "./target";
 import type { RuntimeContext } from "./context";
+import { DEFAULT_ORG_API_BASE_URL } from "./config";
 import type { Envelope } from "./types";
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
+
+/**
+ * Which EasyParcel host a request goes to: "api", the shipping Open API on base_url (paths get
+ * the /open_api/{version}/ prefix), or "org", the organization product APIs (AI Agent, WhatsApp,
+ * Email, Workflow) on org_api_base_url, whose paths (open-api/<product>/v1/…) are used as written.
+ */
+export type ApiHost = "api" | "org";
 
 export interface ApiRequestOptions {
   method: HttpMethod;
@@ -17,8 +25,10 @@ export interface ApiRequestOptions {
   query?: Record<string, string | number | boolean | undefined>;
   /** Send Authorization header (default true). */
   auth?: boolean;
-  /** Prefix with /open_api/{api_version}/ (default true). */
+  /** Prefix with /open_api/{api_version}/ (default true; never on the "org" host). */
   versioned?: boolean;
+  /** The host to call (default "api"). */
+  host?: ApiHost;
   retries?: number;
   /** Use this bearer token instead of the stored/profile token (per-request auth,
    *  e.g. the HTTP MCP server serving multiple users). Disables auto-refresh. */
@@ -28,21 +38,27 @@ export interface ApiRequestOptions {
   headers?: Record<string, string>;
   /** Send the context's target (--account / --organization, env, profile default) as
    *  X-Account-Id / X-Organization-Id (default true). Never sent with an accessToken override:
-   *  a per-request bearer (hosted MCP) must not inherit this host's defaults. */
+   *  a per-request bearer (hosted MCP) must not inherit this host's defaults.
+   *  On the "org" host the shipping account is sent only when it came from the --account flag:
+   *  an organization call does not act on a shipping account, and a profile / env default the
+   *  organization is not linked to would make the API refuse the call. */
   target?: boolean;
 }
 
-/** Resolve a request path into a full URL, applying the version prefix. */
+/** Resolve a request path into a full URL, applying the version prefix (shipping API host only). */
 export function buildUrl(
   ctx: RuntimeContext,
   path: string,
   versioned: boolean,
   query?: Record<string, string | number | boolean | undefined>,
+  host: ApiHost = "api",
 ): string {
   let urlStr: string;
   let p = path.trim();
   if (/^https?:\/\//i.test(p)) {
     urlStr = p;
+  } else if (host === "org") {
+    urlStr = `${ctx.orgApiBaseUrl || DEFAULT_ORG_API_BASE_URL}/${p.replace(/^\/+/, "")}`;
   } else {
     p = p.replace(/^\/+/, "");
     if (versioned && !p.startsWith("open_api/")) {
@@ -122,13 +138,15 @@ export async function apiRequest<T = unknown>(
 ): Promise<Envelope<T>> {
   const versioned = opts.versioned !== false;
   const auth = opts.auth !== false;
-  const url = buildUrl(ctx, opts.path, versioned, opts.query);
+  const host = opts.host ?? "api";
+  const url = buildUrl(ctx, opts.path, versioned, opts.query, host);
   const bodyStr = opts.body !== undefined ? JSON.stringify(opts.body) : undefined;
 
   let token = auth ? (opts.accessToken ?? (await getValidAccessToken(ctx))) : undefined;
+  const accountId = host === "org" && !ctx.accountFromFlag ? undefined : ctx.accountId;
   const target =
     opts.target !== false && !opts.accessToken
-      ? targetHeaders({ accountId: ctx.accountId, organizationId: ctx.organizationId })
+      ? targetHeaders({ accountId, organizationId: ctx.organizationId })
       : {};
 
   const doCall = (tok?: string): Promise<RawResponse> => {
@@ -154,7 +172,29 @@ export async function apiRequest<T = unknown>(
     }
   }
 
+  if (host === "org" && res.status < 400 && isHtml(res)) return notAnApi(url, res) as Envelope<T>;
   const env = parseEnvelope(res) as Envelope<T>;
   if (env.request_id) log.debug(`request_id=${env.request_id}`);
   return env;
+}
+
+function isHtml(res: RawResponse): boolean {
+  const type = res.headers["content-type"];
+  return /text\/html/i.test(Array.isArray(type) ? type.join(",") : String(type ?? ""));
+}
+
+/**
+ * The portal host answers a path it does not serve with its web page (HTTP 200, text/html), e.g. a
+ * product API that is not deployed there yet. Reported as not found instead of a 200 whose message
+ * is a page of HTML.
+ */
+function notAnApi(url: string, res: RawResponse): Envelope {
+  const where = new URL(url);
+  return {
+    status_code: 404,
+    _http_status: res.status,
+    code: "ORG_API_NOT_AVAILABLE",
+    message: `${where.origin}${where.pathname} answered with a web page, not the API: this organization API is not available there yet (check org_api_base_url)`,
+    data: null,
+  };
 }

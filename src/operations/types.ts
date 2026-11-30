@@ -3,7 +3,18 @@ import type { Envelope } from "../core/types";
 
 export type JSONSchema = Record<string, unknown>;
 
-export type OperationGroup = "shipment" | "courier" | "ondemand" | "account" | "organization" | "einvoice" | "address";
+export type OperationGroup =
+  | "shipment"
+  | "courier"
+  | "ondemand"
+  | "account"
+  | "organization"
+  | "einvoice"
+  | "address"
+  | "ai-agent"
+  | "whatsapp"
+  | "email"
+  | "workflow";
 
 /**
  * Where a request field comes from: another operation whose response carries the value.
@@ -57,9 +68,17 @@ export interface Operation {
   description?: string;
 
   method: HttpMethod;
-  /** Relative path; the version prefix /open_api/{version}/ is added automatically. */
+  /** Relative path; the version prefix /open_api/{version}/ is added automatically (shipping API).
+   *  `{name}` placeholders are filled from the request field of that name (see requestParts). */
   path: string;
   versioned?: boolean; // default true
+  /** "org": an organization product API (AI Agent, WhatsApp, Email, Workflow) on org_api_base_url
+   *  (default https://app.easyparcel.com); the path (open-api/<product>/v1/…) is used as written.
+   *  Default: the shipping Open API on base_url. */
+  host?: "org";
+  /** Request fields sent in the query string instead of the JSON body: "all", or the names of the
+   *  few that are (e.g. ["publish"]). Path placeholder fields are never sent twice. */
+  queryParams?: "all" | string[];
   auth?: boolean; // default true
 
   /** Side-effecting: gains --dry-run, and MCP marks it non-readonly. */

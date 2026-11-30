@@ -1,4 +1,4 @@
-import { loadConfig, DEFAULT_BASE_URL, DEFAULT_API_VERSION, DEFAULT_PROFILE } from "./config";
+import { loadConfig, DEFAULT_BASE_URL, DEFAULT_ORG_API_BASE_URL, DEFAULT_API_VERSION, DEFAULT_PROFILE } from "./config";
 import { setLogLevel } from "./logger";
 import { loadStore } from "./credentials";
 import { resolveTarget } from "./target";
@@ -8,6 +8,7 @@ import type { EpConfig, Format } from "./types";
 export interface GlobalOptions {
   profile?: string;
   baseUrl?: string;
+  orgApiBaseUrl?: string;
   apiVersion?: string;
   format?: string;
   dryRun?: boolean;
@@ -28,6 +29,8 @@ export interface GlobalOptions {
 export interface RuntimeContext {
   config: EpConfig;
   baseUrl: string;
+  /** Host of the organization product APIs (AI Agent, WhatsApp, Email, Workflow). */
+  orgApiBaseUrl: string;
   apiVersion: string;
   profile: string;
   format: Format;
@@ -79,6 +82,8 @@ function envColorEnabled(): boolean {
 export function buildContext(opts: GlobalOptions): RuntimeContext {
   const config = loadConfig();
   const baseUrl = opts.baseUrl || process.env.EASYPARCEL_BASE_URL || config.base_url || DEFAULT_BASE_URL;
+  const orgApiBaseUrl =
+    opts.orgApiBaseUrl || process.env.EASYPARCEL_ORG_API_BASE_URL || config.org_api_base_url || DEFAULT_ORG_API_BASE_URL;
   const apiVersion =
     opts.apiVersion || process.env.EASYPARCEL_API_VERSION || config.api_version || DEFAULT_API_VERSION;
   const profile = opts.profile || process.env.EASYPARCEL_PROFILE || config.default_profile || DEFAULT_PROFILE;
@@ -102,6 +107,7 @@ export function buildContext(opts: GlobalOptions): RuntimeContext {
   const ctx: RuntimeContext = {
     config,
     baseUrl: baseUrl.replace(/\/+$/, ""),
+    orgApiBaseUrl: orgApiBaseUrl.replace(/\/+$/, ""),
     apiVersion,
     profile,
     format,
