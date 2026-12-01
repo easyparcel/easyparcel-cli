@@ -14,7 +14,8 @@ function walk(dir, base) {
     const full = join(dir, entry.name);
     const rel = base ? `${base}/${entry.name}` : entry.name;
     if (entry.isDirectory()) walk(full, rel);
-    else if (entry.name === "SKILL.md") files.push({ path: rel, content: readFileSync(full, "utf8") });
+    // LF only, so a Windows checkout (core.autocrlf) generates the same file as any other.
+    else if (entry.name === "SKILL.md") files.push({ path: rel, content: readFileSync(full, "utf8").replace(/\r\n/g, "\n") });
   }
 }
 if (existsSync(SKILLS_DIR)) walk(SKILLS_DIR, "");

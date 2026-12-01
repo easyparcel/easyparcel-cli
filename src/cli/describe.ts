@@ -1,5 +1,5 @@
 import { Command } from "commander";
-import { OPERATIONS, getOperation, mcpToolName, GROUP_SUMMARY, prerequisitesOf, cliCommand, targetScope } from "../operations";
+import { OPERATIONS, getOperation, mcpToolName, GROUP_SUMMARY, prerequisitesOf, cliCommand, targetScope, endpointLabel } from "../operations";
 import type { Operation } from "../operations/types";
 import { ExitCode as Codes } from "../core/errors";
 import { getContext } from "../core/context";
@@ -50,6 +50,7 @@ export function registerDescribe(program: Command): void {
         printJson({
           api_version: ctx.apiVersion,
           base_url: ctx.baseUrl,
+          org_api_base_url: ctx.orgApiBaseUrl,
           groups: GROUP_SUMMARY,
           exit_codes: EXIT_CODES,
           operations: OPERATIONS.map((o) => ({
@@ -57,6 +58,7 @@ export function registerDescribe(program: Command): void {
             group: o.group,
             command: o.command,
             top_level_alias: o.topLevelAlias ?? null,
+            host: o.host ?? "api",
             method: o.method,
             path: o.path,
             mutating: Boolean(o.mutating),
@@ -81,9 +83,10 @@ export function registerDescribe(program: Command): void {
         command: op.command,
         aliases: op.aliases ?? [],
         top_level_alias: op.topLevelAlias ?? null,
+        host: op.host ?? "api",
         method: op.method,
         path: op.path,
-        endpoint: `${op.method} /open_api/{version}/${op.path}`,
+        endpoint: endpointLabel(op),
         mutating: Boolean(op.mutating),
         body: op.body,
         body_required: Boolean(op.bodyRequired),

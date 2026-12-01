@@ -6,7 +6,7 @@ import { printJson } from "../core/output";
 import { CliError, ExitCode } from "../core/errors";
 import type { EpConfig } from "../core/types";
 
-const SETTABLE: (keyof EpConfig)[] = ["base_url", "api_version", "default_profile", "client_id"];
+const SETTABLE: (keyof EpConfig)[] = ["base_url", "org_api_base_url", "api_version", "default_profile", "client_id"];
 
 export function registerConfig(program: Command): void {
   const cfg = program.command("config").description("Manage CLI configuration (~/.easyparcel/config.json)");

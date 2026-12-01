@@ -7,7 +7,7 @@ import { log } from "../core/logger";
 import { envelopeCode, targetErrorHint } from "../core/target";
 import { getProfileCredentials, loadStore } from "../core/credentials";
 import { decodeJwtPayload } from "../core/jwt";
-import { cliCommand, targetScope } from "../operations";
+import { cliCommand, requestParts, targetScope } from "../operations";
 import { prerequisiteHint } from "./hints";
 import type { RuntimeContext } from "../core/context";
 import type { Operation } from "../operations/types";
@@ -23,15 +23,25 @@ export interface RunInput {
   headers?: Record<string, string>;
 }
 
+/** The query string of a call: the caller's own (`input.query`) plus the operation's query fields. */
+function mergeQuery(own: RunInput["query"], fields: Record<string, string> | undefined): RunInput["query"] {
+  return fields ? { ...(own ?? {}), ...fields } : own;
+}
+
 /** Execute an operation and return the resulting envelope (no printing). Shared by CLI + MCP. */
 export async function executeOperation(ctx: RuntimeContext, op: Operation, input: RunInput = {}): Promise<Envelope> {
-  const body = op.body === "none" ? undefined : input.body;
-  if (op.bodyRequired && (body === undefined || body === null)) {
+  const given = op.body === "none" ? undefined : input.body;
+  // Path placeholders and query fields (organization APIs); the shipping API's input stays the body.
+  // First, so a missing path id is named, with where it comes from, rather than "requires a body".
+  const parts = requestParts(op, given);
+  if (op.bodyRequired && (given === undefined || given === null)) {
     throw new CliError(
       `'${op.id}' requires a request body. Provide --data '<json>' (or --data @file.json, or --data - for stdin).`,
       ExitCode.USAGE,
     );
   }
+  const body = parts.body;
+  const host = op.host ?? "api";
 
   // Auto-paginate list endpoints when --page-all is set.
   if (op.pagination && ctx.page.all) {
@@ -40,13 +50,14 @@ export async function executeOperation(ctx: RuntimeContext, op: Operation, input
       fetch: (cursor) =>
         apiRequest(ctx, {
           method: op.method,
-          path: op.path,
+          path: parts.path,
+          host,
           versioned: op.versioned !== false,
           auth: op.auth !== false,
           accessToken: input.accessToken,
           headers: input.headers,
           target: op.target !== false,
-          query: input.query,
+          query: mergeQuery(input.query, parts.query),
           body: { ...baseBody, ...(cursor ? { [op.pagination!.cursorField]: cursor } : {}) },
         }),
       nextCursor: op.pagination.nextCursor,
@@ -55,14 +66,15 @@ export async function executeOperation(ctx: RuntimeContext, op: Operation, input
 
   return apiRequest(ctx, {
     method: op.method,
-    path: op.path,
+    path: parts.path,
+    host,
     versioned: op.versioned !== false,
     auth: op.auth !== false,
     accessToken: input.accessToken,
     headers: input.headers,
     target: op.target !== false,
     body,
-    query: input.query,
+    query: mergeQuery(input.query, parts.query),
   });
 }
 
@@ -181,12 +193,13 @@ function tokenAccountId(ctx: RuntimeContext): string | undefined {
 /** Full CLI execution: dry-run preview for mutating ops, otherwise call + report. */
 export async function runOperation(ctx: RuntimeContext, op: Operation, input: RunInput = {}): Promise<void> {
   if (op.mutating && ctx.dryRun) {
+    const parts = requestParts(op, op.body === "none" ? undefined : input.body);
     printJson({
       dry_run: true,
       operation: op.id,
       method: op.method,
-      url: buildUrl(ctx, op.path, op.versioned !== false),
-      body: input.body ?? null,
+      url: buildUrl(ctx, parts.path, op.versioned !== false, mergeQuery(input.query, parts.query), op.host ?? "api"),
+      body: parts.body ?? null,
     });
     log.info("dry-run: request not sent.");
     return;

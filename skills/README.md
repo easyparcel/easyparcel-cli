@@ -11,6 +11,7 @@ AI coding assistants (Claude Code, Cursor, etc.) how to drive the EasyParcel CLI
 | `easyparcel-ondemand` | Same-day / on-demand deliveries. |
 | `easyparcel-account` | Account profile & wallet balance. |
 | `easyparcel-einvoice` | Malaysia MyInvois e-invoices. |
+| `easyparcel-org-products` | Organization products: AI Agent, WhatsApp, Email, Workflow, CRM. |
 
 ## Install
 

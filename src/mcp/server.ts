@@ -1,7 +1,7 @@
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { ListToolsRequestSchema, CallToolRequestSchema } from "@modelcontextprotocol/sdk/types.js";
-import { mcpToolName, mcpPrerequisiteText } from "../operations";
+import { mcpToolName, mcpPrerequisiteText, endpointLabel } from "../operations";
 import { getMcpOperations, missingTargetListingsWarning } from "./operations";
 import type { Operation } from "../operations/types";
 import { executeOperation } from "../cli/run";
@@ -83,11 +83,31 @@ export interface BuildServerOptions {
 export function toolDescription(op: Operation): string {
   const parts = [op.summary + "."];
   if (op.description) parts.push(op.description);
-  parts.push(`Endpoint: ${op.method} /open_api/{version}/${op.path}.`);
-  if (op.body !== "none") parts.push("The tool arguments ARE the JSON request body (except account_id / organization_id, which pick the target).");
+  if (op.host === "org") {
+    parts.push(`Endpoint: ${endpointLabel(op)} (organization API).`);
+    parts.push(
+      "Needs the X-Organization-Id header: pass organization_id (an id or 6-letter ref from ep_organization_list). " +
+        "account_id is optional here (sent as X-Account-Id, the shipping account the action is recorded against).",
+    );
+    if (op.body !== "none") {
+      parts.push(
+        "The tool arguments (except account_id / organization_id) are the request fields: ids named in the endpoint path fill it, " +
+          "the rest are sent as query parameters (reads) or the JSON body.",
+      );
+    }
+  } else {
+    parts.push(`Endpoint: ${endpointLabel(op)}.`);
+    if (op.body !== "none") parts.push("The tool arguments ARE the JSON request body (except account_id / organization_id, which pick the target).");
+  }
   if (op.pagination) parts.push("Cursor-paginated; pass the cursor field to page.");
   if (op.docNote) parts.push(`Note: ${op.docNote}`);
-  if (op.mutating) parts.push("MUTATING: this creates/cancels orders and may charge your wallet.");
+  if (op.mutating) {
+    parts.push(
+      op.host === "org"
+        ? "MUTATING: this changes the organization's data, sends messages to customers or spends AI tokens."
+        : "MUTATING: this creates/cancels orders and may charge your wallet.",
+    );
+  }
   const prereq = mcpPrerequisiteText(op);
   if (prereq) parts.push(prereq);
   return parts.join(" ");

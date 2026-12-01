@@ -7,6 +7,8 @@ export interface EpConfig {
   base_url: string;
   api_version: string;
   default_profile: string;
+  /** Optional host of the organization product APIs (else DEFAULT_ORG_API_BASE_URL). */
+  org_api_base_url?: string;
   /** Optional override for the built-in OAuth client id (else DEFAULT_CLIENT_ID). */
   client_id?: string;
   /** Optional saved defaults used by Layer-1 shortcuts (e.g. a default sender). */
