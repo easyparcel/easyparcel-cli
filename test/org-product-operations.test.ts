@@ -105,24 +105,64 @@ const EXPECTED: Array<[string, string, string, unknown, boolean]> = [
   ["workflow.run-list", "GET", "/open-api/workflow/v1/runs?status=failed&limit=20", null, false],
   ["workflow.run-get", "GET", "/open-api/workflow/v1/runs/345", null, false],
   ["workflow.disable", "POST", "/open-api/workflow/v1/workflows/12/disable", {}, true],
+  ["crm.me", "GET", "/open-api/crm/v1/me", null, false],
+  ["crm.summary", "GET", "/open-api/crm/v1/summary", null, false],
+  ["crm.dashboard", "GET", "/open-api/crm/v1/dashboard?period=30d", null, false],
+  ["crm.activity", "GET", "/open-api/crm/v1/activity?customer_id=12&limit=20", null, false],
+  ["crm.search", "POST", "/open-api/crm/v1/customers/search", { q: "aisyah", orders_min: 2, last_order: "within_days", last_order_days: 90, limit: 50, offset: 0 }, false],
+  ["crm.count", "POST", "/open-api/crm/v1/customers/count", { q: "aisyah", orders_min: 2, last_order: "within_days", last_order_days: 90 }, false],
+  ["crm.locations", "GET", "/open-api/crm/v1/customers/locations", null, false],
+  ["crm.source-details", "GET", "/open-api/crm/v1/customers/source-details", null, false],
+  ["crm.customer-get", "GET", "/open-api/crm/v1/customers/12", null, false],
+  ["crm.customer-orders", "GET", "/open-api/crm/v1/customers/12/orders?limit=20", null, false],
+  ["crm.customer-create", "POST", "/open-api/crm/v1/customers", { name: "Aisyah Rahman", phone: "+60123456789", emails: ["aisyah@example.com"], tag_ids: [3] }, true],
+  ["crm.customer-update", "PATCH", "/open-api/crm/v1/customers/12", { name: "Aisyah R." }, true],
+  ["crm.tag-assign", "POST", "/open-api/crm/v1/customers/tags/assign", { customer_ids: [12, 13], tag_ids: [3] }, true],
+  ["crm.tag-unassign", "POST", "/open-api/crm/v1/customers/tags/remove", { customer_ids: [12], tag_ids: [3] }, true],
+  ["crm.note-list", "GET", "/open-api/crm/v1/customers/12/notes?limit=20", null, false],
+  ["crm.note-create", "POST", "/open-api/crm/v1/customers/12/notes", { body: "Prefers delivery after 6 PM." }, true],
+  ["crm.note-delete", "DELETE", "/open-api/crm/v1/notes/34", null, true],
+  ["crm.tag-list", "GET", "/open-api/crm/v1/tags", null, false],
+  ["crm.tag-create", "POST", "/open-api/crm/v1/tags", { name: "VIP" }, true],
+  ["crm.tag-rename", "PATCH", "/open-api/crm/v1/tags/3", { name: "VIP buyers" }, true],
+  ["crm.tag-delete", "DELETE", "/open-api/crm/v1/tags/3", null, true],
+  ["crm.segment-list", "GET", "/open-api/crm/v1/saved-segments", null, false],
+  ["crm.segment-counts", "GET", "/open-api/crm/v1/saved-segments/counts?ids=3%2C5%2C9", null, false],
+  ["crm.segment-create", "POST", "/open-api/crm/v1/saved-segments", { name: "Repeat buyers", filters: { orders_min: 2 } }, true],
+  ["crm.segment-update", "PATCH", "/open-api/crm/v1/saved-segments/5", { name: "Loyal buyers" }, true],
+  ["crm.segment-delete", "DELETE", "/open-api/crm/v1/saved-segments/5", null, true],
 ];
 
 describe("organization operations: catalogue", () => {
-  it("are exactly the expected set, in four groups, all organization-scoped on the org host", () => {
+  it("are exactly the expected set, in five groups, all organization-scoped on the org host", () => {
     expect(ORG_OPS.map((o) => o.id)).toEqual(EXPECTED.map((r) => r[0]));
-    expect(GROUPS.slice(-4)).toEqual(["ai-agent", "whatsapp", "email", "workflow"]);
+    expect(GROUPS.slice(-5)).toEqual(["ai-agent", "whatsapp", "email", "workflow", "crm"]);
     for (const op of ORG_OPS) {
-      expect(["ai-agent", "whatsapp", "email", "workflow"], op.id).toContain(op.group);
+      expect(["ai-agent", "whatsapp", "email", "workflow", "crm"], op.id).toContain(op.group);
       expect(op.id.startsWith(`${op.group}.`), op.id).toBe(true);
       expect(targetScope(op), op.id).toBe("organization");
-      expect(op.path, op.id).toMatch(/^open-api\/(ai-agent|waba|email|workflow)\/v1\//);
+      expect(op.path, op.id).toMatch(/^open-api\/(ai-agent|waba|email|workflow|crm)\/v1\//);
       expect(op.summary.length, op.id).toBeGreaterThan(10);
     }
   });
 
-  it("no CRM or Accounting commands, and no credit purchase, publish or enable", () => {
+  it("no Accounting commands, and no credit purchase, publish or enable", () => {
     const text = ORG_OPS.map((o) => `${o.id} ${o.path}`).join("\n");
-    expect(text).not.toMatch(/crm|accounting|purchase|credits\/buy|\/publish|\/enable/i);
+    expect(text).not.toMatch(/accounting|purchase|credits\/buy|\/publish|\/enable/i);
+  });
+
+  it("CRM has only the API's routes: no export, import, merge, split, switch, Delete All or customer delete", () => {
+    const crm = ORG_OPS.filter((o) => o.group === "crm");
+    expect(crm).toHaveLength(26);
+    const text = crm.map((o) => `${o.id} ${o.path}`).join("\n");
+    expect(text).not.toMatch(/export|import|merge|split|enable|disable|refresh|data\/delete|duplicate|usage|entry/i);
+    expect(crm.filter((o) => o.method === "DELETE").map((o) => o.path)).toEqual([
+      "open-api/crm/v1/notes/{note_id}",
+      "open-api/crm/v1/tags/{tag_id}",
+      "open-api/crm/v1/saved-segments/{segment_id}",
+    ]);
+    // search and count are reads sent as POST
+    expect(crm.filter((o) => o.method !== "GET" && !o.mutating).map((o) => o.id)).toEqual(["crm.search", "crm.count"]);
   });
 
   it("every GET reads its fields from the query string (never a GET body), and every placeholder is a required field", () => {
@@ -149,6 +189,7 @@ describe("organization operations: catalogue", () => {
     expect(cliCommand("ai-agent.test-chat")).toBe("ep ai-agent test-chat");
     expect(cliCommand("workflow.run-list")).toBe("ep workflow run-list");
     expect(cliCommand("whatsapp.send-template")).toBe("ep whatsapp send-template");
+    expect(cliCommand("crm.tag-assign")).toBe("ep crm tag-assign");
   });
 });
 
@@ -346,6 +387,104 @@ describe("organization operations: help, describe and MCP", () => {
     expect(res.isError).toBe(true);
     expect((res.content as Array<{ text: string }>)[0].text).toContain("needs workflow_id");
     expect(raw).not.toHaveBeenCalled();
+  });
+});
+
+describe("CRM commands", () => {
+  async function capture(fn: () => Promise<void>): Promise<string> {
+    const out: string[] = [];
+    const spy = vi.spyOn(process.stdout, "write").mockImplementation((c: any) => (out.push(String(c)), true));
+    const err = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    try {
+      await fn();
+    } finally {
+      spy.mockRestore();
+      err.mockRestore();
+    }
+    return out.join("");
+  }
+
+  async function connect(server: ReturnType<typeof buildServer>): Promise<Client> {
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    await server.connect(serverSide);
+    const client = new Client({ name: "test", version: "0.0.0" });
+    await client.connect(clientSide);
+    return client;
+  }
+
+  it("a write's dry-run shows the PATCH or DELETE it would send, and sends nothing", async () => {
+    const ctx = buildContext({ quiet: true, dryRun: true, organization: "ABCDEF" });
+    const patch = await capture(() =>
+      runOperation(ctx, getOperation("crm.customer-update")!, { body: { customer_id: 12, name: "Aisyah R.", emails: { add: ["a@example.com"] } } }),
+    );
+    expect(JSON.parse(patch)).toEqual({
+      dry_run: true,
+      operation: "crm.customer-update",
+      method: "PATCH",
+      url: "https://app.easyparcel.com/open-api/crm/v1/customers/12",
+      body: { name: "Aisyah R.", emails: { add: ["a@example.com"] } },
+    });
+    const del = await capture(() => runOperation(ctx, getOperation("crm.tag-delete")!, { body: { tag_id: 3 } }));
+    expect(JSON.parse(del)).toEqual({
+      dry_run: true,
+      operation: "crm.tag-delete",
+      method: "DELETE",
+      url: "https://app.easyparcel.com/open-api/crm/v1/tags/3",
+      body: null,
+    });
+    expect(raw).not.toHaveBeenCalled();
+  });
+
+  it("search is a read sent as POST: not mutating, so --dry-run does not hold it back, and its tool is read-only", async () => {
+    const op = getOperation("crm.search")!;
+    expect(op.mutating).toBeFalsy();
+    const filter = { q: "aisyah", tag_ids: [3], limit: 100, offset: 100 };
+    await capture(() => runOperation(buildContext({ quiet: true, dryRun: true, organization: "ABCDEF" }), op, { body: filter }));
+    expect(raw).toHaveBeenCalledOnce();
+    const [url, req] = call(0);
+    expect(url).toBe("https://app.easyparcel.com/open-api/crm/v1/customers/search");
+    expect(req.method).toBe("POST");
+    expect(JSON.parse(req.body!)).toEqual(filter);
+    expect(req.headers["X-Organization-Id"]).toBe("ABCDEF");
+
+    buildContext({ quiet: true });
+    const { tools } = await (await connect(buildServer())).listTools();
+    const byName = new Map(tools.map((t) => [t.name, t]));
+    for (const name of ["ep_crm_search", "ep_crm_count"]) {
+      expect(byName.get(name)!.annotations?.readOnlyHint, name).toBe(true);
+      expect(toolDescription(getOperation(name.replace("ep_crm_", "crm."))!), name).not.toContain("MUTATING");
+    }
+    expect(byName.get("ep_crm_tag_assign")!.annotations?.readOnlyHint).toBe(false);
+    expect(byName.get("ep_crm_segment_delete")!.annotations?.destructiveHint).toBe(true);
+  });
+
+  it("help names the limits the server enforces", () => {
+    expect(buildLongHelp(getOperation("crm.search")!)).toContain("`limit` 1-100");
+    expect(buildLongHelp(getOperation("crm.search")!)).toContain("at most 1 MB");
+    for (const id of ["crm.activity", "crm.customer-orders", "crm.note-list"]) expect(buildLongHelp(getOperation(id)!), id).toContain("`limit` 1-100");
+    for (const id of ["crm.tag-assign", "crm.tag-unassign"]) {
+      const help = buildLongHelp(getOperation(id)!);
+      expect(help, id).toContain("At most 1,000 customers per call");
+      expect(help, id).toMatch(/customer_ids\s+← ep crm search\s+\(rows\[\]\.id\)/);
+    }
+  });
+
+  it("a hosted tool call fills the path and sends the organization", async () => {
+    buildContext({ quiet: true });
+    const client = await connect(buildServer("client-token"));
+    const res = await client.callTool({ name: "ep_crm_note_create", arguments: { customer_id: 12, body: "Call before noon.", organization_id: "ABCDEF" } });
+    expect(res.isError).toBe(false);
+    const [url, req] = call(0);
+    expect(url).toBe("https://app.easyparcel.com/open-api/crm/v1/customers/12/notes");
+    expect(JSON.parse(req.body!)).toEqual({ body: "Call before noon." });
+    expect(req.headers["X-Organization-Id"]).toBe("ABCDEF");
+  });
+
+  it("before the CRM API is deployed on the host, a call answers ORG_API_NOT_AVAILABLE", async () => {
+    raw.mockResolvedValueOnce({ status: 200, headers: { "content-type": "text/html; charset=utf-8" }, body: "<!DOCTYPE html><html></html>" });
+    const env = await executeOperation(buildContext({ quiet: true, organization: "ABCDEF" }), getOperation("crm.me")!);
+    expect(env).toMatchObject({ status_code: 404, code: "ORG_API_NOT_AVAILABLE", data: null });
+    expect(env.message).toContain("https://app.easyparcel.com/open-api/crm/v1/me answered with a web page");
   });
 });
 

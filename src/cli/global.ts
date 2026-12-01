@@ -15,7 +15,7 @@ export function addGlobalOptions(cmd: Command, opts: { includeColor?: boolean } 
     .option("--account <id>", "Shipping account to act on (X-Account-Id); see `ep account list`")
     .option("--organization <id>", "Organization id or 6-letter ref to act on (X-Organization-Id); see `ep org list`")
     .option("--base-url <url>", "API base URL")
-    .option("--org-api-base-url <url>", "Organization API base URL (AI Agent, WhatsApp, Email, Workflow)")
+    .option("--org-api-base-url <url>", "Organization API base URL (AI Agent, WhatsApp, Email, Workflow, CRM)")
     .option("--api-version <version>", "API version prefix (e.g. 2026-03)")
     .option("-f, --format <format>", "Output format: json | pretty | table | ndjson | csv")
     .option("--data-only", "Print only the response `data`, not the full envelope")

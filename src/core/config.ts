@@ -3,7 +3,7 @@ import { configDir, configPath } from "./paths";
 import type { EpConfig } from "./types";
 
 export const DEFAULT_BASE_URL = "https://api.easyparcel.com";
-/** Host of the organization product APIs (AI Agent, WhatsApp, Email, Workflow): /open-api/<product>/v1/… */
+/** Host of the organization product APIs (AI Agent, WhatsApp, Email, Workflow, CRM): /open-api/<product>/v1/… */
 export const DEFAULT_ORG_API_BASE_URL = "https://app.easyparcel.com";
 export const DEFAULT_API_VERSION = "2026-03";
 export const DEFAULT_PROFILE = "default";

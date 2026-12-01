@@ -9,6 +9,7 @@ import { aiAgentOperations } from "./ai-agent";
 import { whatsappOperations } from "./whatsapp";
 import { emailOperations } from "./email";
 import { workflowOperations } from "./workflow";
+import { crmOperations } from "./crm";
 import { CliError, ExitCode } from "../core/errors";
 import type { Operation, OperationGroup, Prerequisite } from "./types";
 
@@ -26,6 +27,7 @@ export const OPERATIONS: Operation[] = [
   ...whatsappOperations,
   ...emailOperations,
   ...workflowOperations,
+  ...crmOperations,
 ];
 
 export const GROUPS: OperationGroup[] = [
@@ -40,6 +42,7 @@ export const GROUPS: OperationGroup[] = [
   "whatsapp",
   "email",
   "workflow",
+  "crm",
 ];
 
 export const GROUP_SUMMARY: Record<OperationGroup, string> = {
@@ -54,6 +57,7 @@ export const GROUP_SUMMARY: Record<OperationGroup, string> = {
   whatsapp: "WhatsApp (organization): sending numbers, templates, sending, history, conversations",
   email: "Email (organization): quota, templates, contacts, sending, history, statistics",
   workflow: "Workflow (organization): catalogue, drafts, replays, runs, switching a workflow off",
+  crm: "CRM (organization): customers, search, orders, notes, tags, saved segments, activity",
 };
 
 export function operationsByGroup(group: OperationGroup): Operation[] {

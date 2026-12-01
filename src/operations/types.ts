@@ -14,7 +14,8 @@ export type OperationGroup =
   | "ai-agent"
   | "whatsapp"
   | "email"
-  | "workflow";
+  | "workflow"
+  | "crm";
 
 /**
  * Where a request field comes from: another operation whose response carries the value.
@@ -72,7 +73,7 @@ export interface Operation {
    *  `{name}` placeholders are filled from the request field of that name (see requestParts). */
   path: string;
   versioned?: boolean; // default true
-  /** "org": an organization product API (AI Agent, WhatsApp, Email, Workflow) on org_api_base_url
+  /** "org": an organization product API (AI Agent, WhatsApp, Email, Workflow, CRM) on org_api_base_url
    *  (default https://app.easyparcel.com); the path (open-api/<product>/v1/…) is used as written.
    *  Default: the shipping Open API on base_url. */
   host?: "org";

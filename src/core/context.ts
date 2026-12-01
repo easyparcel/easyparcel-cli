@@ -29,7 +29,7 @@ export interface GlobalOptions {
 export interface RuntimeContext {
   config: EpConfig;
   baseUrl: string;
-  /** Host of the organization product APIs (AI Agent, WhatsApp, Email, Workflow). */
+  /** Host of the organization product APIs (AI Agent, WhatsApp, Email, Workflow, CRM). */
   orgApiBaseUrl: string;
   apiVersion: string;
   profile: string;

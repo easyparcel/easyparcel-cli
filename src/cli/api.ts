@@ -53,7 +53,7 @@ export function registerApi(program: Command): void {
       "  ep api GET /open_api/2026-03/account/get_account_information --no-version",
       '  ep api GET wallet --header "X-Account-Id: 123456"',
       "",
-      "Organization APIs (AI Agent, WhatsApp, Email, Workflow) on org_api_base_url (default https://app.easyparcel.com),",
+      "Organization APIs (AI Agent, WhatsApp, Email, Workflow, CRM) on org_api_base_url (default https://app.easyparcel.com),",
       "sent with X-Organization-Id; your default shipping account is not sent (--account is):",
       "  ep api GET open-api/ai-agent/v1 --no-auth          # the API's own index (no sign-in needed)",
       "  ep api GET open-api/email/v1/usage --organization ABCDEF",
