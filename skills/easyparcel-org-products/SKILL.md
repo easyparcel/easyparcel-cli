@@ -1,9 +1,9 @@
 ---
 name: easyparcel-org-products
-description: Manage an EasyParcel organization's products with the `ep` CLI — AI Agent (agents, knowledge bases, test chat, conversations), WhatsApp (sending numbers, templates, template and free-form sends, history), Email (quota, templates, contacts, sending, statistics) and Workflow (drafts, replays, runs, switching a workflow off). Use when the user asks about their EasyParcel AI agent, WhatsApp Blaster, email campaigns or automation workflows.
+description: Manage an EasyParcel organization's products with the `ep` CLI — AI Agent (agents, knowledge bases, test chat, conversations), WhatsApp (sending numbers, templates, template and free-form sends, history), Email (quota, templates, contacts, sending, statistics), Workflow (drafts, replays, runs, switching a workflow off) and CRM (customer search, profiles, orders, notes, tags, saved segments). Use when the user asks about their EasyParcel AI agent, WhatsApp Blaster, email campaigns, automation workflows or CRM customers.
 ---
 
-# EasyParcel CLI — Organization products (AI Agent, WhatsApp, Email, Workflow)
+# EasyParcel CLI — Organization products (AI Agent, WhatsApp, Email, Workflow, CRM)
 
 Read `easyparcel-shared` first (sign-in, `--data`, output, exit codes).
 
@@ -18,9 +18,9 @@ MCP: call `ep_organization_list`, then pass `organization_id` on every tool belo
 
 The APIs live on `https://app.easyparcel.com/open-api/<product>/v1` (override with
 `--org-api-base-url`, `EASYPARCEL_ORG_API_BASE_URL` or `ep config set org_api_base_url <url>`).
-Ids in a path (`agent_id`, `template_id`, `workflow_id`, …) and list filters (`page`, `limit`,
+Ids in a path (`agent_id`, `template_id`, `workflow_id`, `customer_id`, …) and list filters (`page`, `limit`,
 `status`, dates) go in `--data` like any other field; the CLI puts them in the right place.
-Writes are marked MUTATING: preview them with `--dry-run`. CRM and Accounting have no API yet.
+Writes are marked MUTATING: preview them with `--dry-run`. Accounting has no API yet.
 
 Each command's `--help` lists where its ids come from ("Before you call this"); `ep describe <id>`
 gives the schema.
@@ -92,6 +92,37 @@ ep workflow disable --data '{"workflow_id":12}'       # switch a live workflow o
 ```
 - Publishing and enabling a workflow are done by a person in the portal; the API cannot.
 - `save-draft` needs the `base_revision` you read, so a stale edit is refused instead of overwriting.
+
+## CRM (`ep crm …`)
+```
+ep crm me                                             # what you may do in CRM, terms, list state: read first
+ep crm summary | dashboard --data '{"period":"90d"}'
+ep crm activity --data '{"customer_id":12,"limit":50}'
+ep crm search --data '{"q":"aisyah","limit":50,"offset":0}'   # rows[].id = customer_id
+ep crm count --data '{"tag_ids":[3],"orders_min":2}'
+ep crm locations | source-details                     # values for the location and source filters
+ep crm customer-get --data '{"customer_id":12}'
+ep crm customer-orders | note-list --data '{"customer_id":12,"limit":20}'
+ep crm customer-create --data '{"phone":"+60123456789","name":"Aisyah Rahman","emails":["aisyah@example.com"]}'
+ep crm customer-update --data '{"customer_id":12,"name":"Aisyah R."}'
+ep crm tag-list | tag-create --data '{"name":"VIP"}' | tag-rename | tag-delete --data '{"tag_id":3}'
+ep crm tag-assign --dry-run --data '{"customer_ids":[12,13],"tag_ids":[3]}'   # or "filter":{…} instead of ids
+ep crm tag-unassign --data '{"customer_ids":[12],"tag_ids":[3]}'
+ep crm note-create --data '{"customer_id":12,"body":"Prefers delivery after 6 PM."}'
+ep crm note-delete --data '{"note_id":34}'
+ep crm segment-list | segment-counts --data '{"ids":[3,5]}'
+ep crm segment-create --data '{"name":"Repeat buyers","filters":{"orders_min":2}}' | segment-update | segment-delete
+```
+- `search` and `count` are reads sent as POST (the filters stay out of URLs): not mutating.
+  `last_order` takes `within_days` / `over_days` with `last_order_days`, e.g. `{"last_order":"within_days","last_order_days":90}`.
+- Limits: `limit` 1-100 on search, activity, orders and notes (400 `FIELD_INVALID` past it);
+  `tag-assign` / `tag-unassign` reach at most 1,000 customers per call, by ids or by the customers
+  a `filter` matches (413 `TOO_MANY_ROWS`: narrow the filter or send ids); bodies up to 1 MB.
+- Changes need the `crm:write` scope and an Editor or Admin role. The owner must have switched CRM on
+  and accepted its current terms (`TERMS_NOT_ACCEPTED`, `TERMS_OUTDATED`); a switched-off CRM is view
+  only (`CRM_OFF`) and changes wait while the list builds (`LIST_BUILDING`).
+- A customer's phone cannot be changed. Export, imports, merge, split, deleting a customer and
+  switching CRM on or off stay in the portal.
 
 ## Anything else
 Every other route of these APIs is reachable raw, on the same host and headers:

@@ -6,7 +6,7 @@ end-users driving the CLI — that's in `skills/` and `README.md`).
 ## What this is
 
 A TypeScript/Node.js CLI for the EasyParcel Open API (v2026-03) and the organization
-product APIs (AI Agent, WhatsApp, Email, Workflow), bundled to a single
+product APIs (AI Agent, WhatsApp, Email, Workflow, CRM), bundled to a single
 ESM file with `tsup`. Binaries: `easyparcel` and `ep`. Built for AI-agent use: JSON
 output, stable exit codes, a self-describing operation catalog, AI Skills, and an MCP server.
 
@@ -46,7 +46,7 @@ src/
   operations/         SINGLE SOURCE OF TRUTH for the API surface (drives CLI + MCP):
     types.ts          Operation interface + schema helpers (str/num/obj/...).
     shipment.ts courier.ts ondemand.ts account.ts organization.ts einvoice.ts address.ts
-    ai-agent.ts whatsapp.ts email.ts workflow.ts   organization APIs (host: "org")
+    ai-agent.ts whatsapp.ts email.ts workflow.ts crm.ts   organization APIs (host: "org")
     index.ts          OPERATIONS[], getOperation(), mcpToolName(), requestParts().
   cli/                Commander wiring:
     global.ts         addGlobalOptions(), buildLongHelp().

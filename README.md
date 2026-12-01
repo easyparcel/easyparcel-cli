@@ -1,7 +1,7 @@
 # EasyParcel CLI
 
 Ship parcels, compare courier rates, track deliveries, and check your wallet — and run your
-organization's AI Agent, WhatsApp, Email and Workflow — straight from your terminal or through
+organization's AI Agent, WhatsApp, Email, Workflow and CRM — straight from your terminal or through
 your favourite AI assistant.
 
 `easyparcel-cli` is the command‑line tool for the [EasyParcel](https://easyparcel.com)
@@ -81,7 +81,7 @@ Or store a default for this profile, so `--account` is only needed to pick anoth
 ep account use 123456        # ep account use --clear to drop it
 ```
 The account is chosen in this order: `--account` > `EASYPARCEL_ACCOUNT_ID` > the profile
-default > none. Organizations (AI Agent, WhatsApp, Email, Workflow) work the same way: `ep org list`,
+default > none. Organizations (AI Agent, WhatsApp, Email, Workflow, CRM) work the same way: `ep org list`,
 `--organization <id|ref>`, `EASYPARCEL_ORGANIZATION_ID`, `ep org use <id|ref>`.
 If a command answers *"This login covers all your accounts. Name one…"*, it needs an account.
 
@@ -146,7 +146,7 @@ The same edges are in `ep describe` (`prerequisites`) and in every MCP tool desc
 
 ---
 
-## 3. Organization products: AI Agent, WhatsApp, Email, Workflow
+## 3. Organization products: AI Agent, WhatsApp, Email, Workflow, CRM
 
 Your organization's products have their own commands. Each one acts on an organization, so pick
 it first:
@@ -171,17 +171,23 @@ ep org use ABCDEF            # or --organization ABCDEF on each command
 | Workflows and their runs | `ep workflow list`, `ep workflow run-list --data '{"status":"failed"}'` |
 | Draft a workflow and try it | `ep workflow create`, `ep workflow save-draft`, `ep workflow replay` |
 | Switch a workflow off | `ep workflow disable --data '{"workflow_id":12}'` |
+| Find CRM customers | `ep crm search --data '{"q":"aisyah"}'`, `ep crm customer-get --data '{"customer_id":12}'` |
+| A customer's orders and notes | `ep crm customer-orders`, `ep crm note-list`, `ep crm note-create` |
+| Add or change a customer | `ep crm customer-create --data '{"phone":"+60123456789","name":"Aisyah"}'`, `ep crm customer-update` |
+| Tag customers (up to 1,000 per call) | `ep crm tag-assign --data '{"customer_ids":[12,13],"tag_ids":[3]}'`, `ep crm tag-unassign` |
+| Tags and saved segments | `ep crm tag-list`, `ep crm tag-create`, `ep crm segment-list`, `ep crm segment-create` |
 
-Ids (`agent_id`, `template_id`, `workflow_id`, …) and list filters go in `--data` like any other
+Ids (`agent_id`, `template_id`, `workflow_id`, `customer_id`, …) and list filters go in `--data` like any other
 field. Each command's `--help` says where its ids come from, and `ep describe` lists them all.
 Commands that change something or send messages are marked mutating and take `--dry-run`.
+CRM lists take `limit` 1-100, and request bodies are limited to 1 MB.
 
 Some things stay in the portal on purpose: buying AI tokens, publishing or enabling a workflow,
-approving workflow actions, and email or WhatsApp settings. CRM and Accounting are not available
-through the API yet.
+approving workflow actions, email or WhatsApp settings, and in CRM switching it on or off, export,
+imports, merging and deleting customers. Accounting is not available through the API yet.
 
 These APIs are served from `https://app.easyparcel.com` (`/open-api/ai-agent/v1`, `/open-api/waba/v1`,
-`/open-api/email/v1`, `/open-api/workflow/v1`). Point the CLI elsewhere with `--org-api-base-url`,
+`/open-api/email/v1`, `/open-api/workflow/v1`, `/open-api/crm/v1`). Point the CLI elsewhere with `--org-api-base-url`,
 `EASYPARCEL_ORG_API_BASE_URL` or `ep config set org_api_base_url <url>`. They receive the
 organization as `X-Organization-Id`, but never your default shipping account; an explicit
 `--account` on `ep api` is passed on. Anything without a command is reachable raw:
@@ -192,7 +198,8 @@ ep api GET open-api/ai-agent/v1 --no-auth      # an API's own index: every route
 ```
 Both sign-in methods work here: an `ep login` sign-in, or a personal access token (`epat_…`) created
 with the product's scopes: `<product>:read` for reads, plus `<product>:write` to change or send
-(`ai_agent`, `whatsapp`, `email`, `workflow`). Your organization role still applies.
+(`ai_agent`, `whatsapp`, `email`, `workflow`, `crm`). Your organization role still applies: CRM changes
+need an Editor or Admin role.
 
 ---
 
@@ -216,9 +223,9 @@ Restart the app, log in once with `ep login`, and then just chat:
 *"Compare rates from 11950 to 55100 for a 1 kg parcel"* — the assistant runs it for you.
 
 With an all-accounts login the assistant first calls **`ep_account_list`** (and
-**`ep_organization_list`** for AI Agent, WhatsApp, Email and Workflow work), then passes **`account_id`**
+**`ep_organization_list`** for AI Agent, WhatsApp, Email, Workflow and CRM work), then passes **`account_id`**
 (or `organization_id`) on each tool call — every tool accepts both. The organization tools
-(`ep_ai_agent_*`, `ep_whatsapp_*`, `ep_email_*`, `ep_workflow_*`) say in their description that they
+(`ep_ai_agent_*`, `ep_whatsapp_*`, `ep_email_*`, `ep_workflow_*`, `ep_crm_*`) say in their description that they
 need `organization_id`. Without them the
 profile default from `ep account use` (or `EASYPARCEL_ACCOUNT_ID`) applies. Each tool description
 ends with its prerequisites (e.g. `service_id from ep_shipment_quote`), so the assistant fetches
@@ -275,7 +282,7 @@ Set a token in the environment and the CLI runs fully unattended:
 ```bash
 export EASYPARCEL_ACCESS_TOKEN=...     # (and EASYPARCEL_REFRESH_TOKEN to auto‑renew)
 export EASYPARCEL_ACCOUNT_ID=123456    # the account to act on (personal access tokens / all-accounts logins)
-export EASYPARCEL_ORGANIZATION_ID=ABCDEF   # the organization, for ep ai-agent / whatsapp / email / workflow
+export EASYPARCEL_ORGANIZATION_ID=ABCDEF   # the organization, for ep ai-agent / whatsapp / email / workflow / crm
 ep wallet
 ```
 To check a token before a job uses it, pipe it in — it is validated (it reports how many

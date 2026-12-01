@@ -179,8 +179,9 @@ describe("organization operations: catalogue", () => {
   it("ship with a bundled skill that covers every group", () => {
     const skill = SKILL_FILES.find((f) => f.path === "easyparcel-org-products/SKILL.md");
     expect(skill).toBeDefined();
-    for (const group of ["ai-agent", "whatsapp", "email", "workflow"]) expect(skill!.content).toContain(`ep ${group} `);
-    expect(skill!.content).toContain("CRM and Accounting have no API yet");
+    for (const group of ["ai-agent", "whatsapp", "email", "workflow", "crm"]) expect(skill!.content).toContain(`ep ${group} `);
+    expect(skill!.content).toContain("Accounting has no API yet");
+    expect(skill!.content).not.toContain("CRM and Accounting have no API");
     expect(skill!.content).not.toContain("\r");
   });
 

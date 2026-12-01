@@ -73,7 +73,7 @@ read-only set `shipment.quote,shipment.list,shipment.details,shipment.track,ship
 crash-looping pod rather than a wide-open connector.
 
 From image 0.1.15 the CLI also has the organization tools (`ep_ai_agent_*`, `ep_whatsapp_*`, `ep_email_*`,
-`ep_workflow_*`, writes among them). A deployment with the variable set keeps exactly its list, so ChatGPT
+`ep_workflow_*`, `ep_crm_*`, writes among them). A deployment with the variable set keeps exactly its list, so ChatGPT
 gains none of them. The general and Claude brokers run without it and expose them all once they run 0.1.15;
 set `EP_MCP_ALLOWED_OPERATIONS` on them before that rollout if they should not (`ep describe` lists the ids).
 
