@@ -31,7 +31,7 @@ export function registerApi(program: Command): void {
   const api = program
     .command("api")
     .argument("<method>", "HTTP method: GET, POST, PUT, DELETE")
-    .argument("<path>", "Path, e.g. shipment/quotations (auto-versioned), open-api/email/v1/quota (organization API) or an absolute URL")
+    .argument("<path>", "Path, e.g. shipment/quotations (auto-versioned), open-api/email/v1/usage (organization API) or an absolute URL")
     .description("Call any EasyParcel API endpoint directly (raw passthrough)")
     .option("-d, --data <json>", "Request body: JSON string, @file, or - for stdin")
     .option("--query <json>", "Query parameters as a JSON object")
@@ -56,7 +56,7 @@ export function registerApi(program: Command): void {
       "Organization APIs (AI Agent, WhatsApp, Email, Workflow) on org_api_base_url (default https://app.easyparcel.com),",
       "sent with X-Organization-Id; your default shipping account is not sent (--account is):",
       "  ep api GET open-api/ai-agent/v1 --no-auth          # the API's own index (no sign-in needed)",
-      "  ep api GET open-api/email/v1/quota --organization ABCDEF",
+      "  ep api GET open-api/email/v1/usage --organization ABCDEF",
       `  ep api GET open-api/waba/v1/templates --query '{"status":"APPROVED"}'`,
     ].join("\n"),
   );

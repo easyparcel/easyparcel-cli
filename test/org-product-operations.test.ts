@@ -84,7 +84,7 @@ const EXPECTED: Array<[string, string, string, unknown, boolean]> = [
   ["whatsapp.conversation-list", "GET", "/open-api/waba/v1/conversations?search=60123456789", null, false],
   ["whatsapp.conversation-messages", "GET", "/open-api/waba/v1/conversations/318/messages", null, false],
   ["whatsapp.message-stats", "GET", "/open-api/waba/v1/analysis/messages?date_from=2026-11-01&date_to=2026-11-30", null, false],
-  ["email.quota", "GET", "/open-api/email/v1/quota", null, false],
+  ["email.usage", "GET", "/open-api/email/v1/usage", null, false],
   ["email.template-list", "GET", "/open-api/email/v1/templates?page=1&limit=20", null, false],
   ["email.template-get", "GET", "/open-api/email/v1/templates/12", null, false],
   ["email.template-create", "POST", "/open-api/email/v1/templates", { name: "Order shipped", subject: "Your order shipped", html_content: "<p>Hi {{name}}</p>" }, true],
@@ -185,8 +185,8 @@ describe("organization operations: request shape", () => {
   });
 
   it("follows org_api_base_url", async () => {
-    await executeOperation(buildContext({ quiet: true, organization: "ABCDEF", orgApiBaseUrl: "http://localhost:3000/" }), getOperation("email.quota")!);
-    expect(call(0)[0]).toBe("http://localhost:3000/open-api/email/v1/quota");
+    await executeOperation(buildContext({ quiet: true, organization: "ABCDEF", orgApiBaseUrl: "http://localhost:3000/" }), getOperation("email.usage")!);
+    expect(call(0)[0]).toBe("http://localhost:3000/open-api/email/v1/usage");
   });
 
   it("--account is ignored on an organization command (not sent)", async () => {
@@ -252,7 +252,7 @@ describe("requestParts", () => {
       query: { publish: "0" },
     });
     expect(requestParts(get("email.template-list"), { status: ["a", "b"] }).query).toEqual({ status: "a,b" });
-    expect(requestParts(get("email.quota"), undefined)).toEqual({ path: "open-api/email/v1/quota", body: undefined });
+    expect(requestParts(get("email.usage"), undefined)).toEqual({ path: "open-api/email/v1/usage", body: undefined });
   });
 
   it("refuses a missing, empty, object or dot-only placeholder with a usage error naming its source", () => {
@@ -320,7 +320,7 @@ describe("organization operations: help, describe and MCP", () => {
     expect(byName.get("ep_whatsapp_send_template")!.annotations?.readOnlyHint).toBe(false);
     expect(byName.get("ep_email_send")!.annotations?.readOnlyHint).toBe(false);
     expect(byName.get("ep_ai_agent_list")!.annotations?.readOnlyHint).toBe(true);
-    expect(Object.keys(byName.get("ep_email_quota")!.inputSchema.properties ?? {})).toEqual(["account_id", "organization_id"]);
+    expect(Object.keys(byName.get("ep_email_usage")!.inputSchema.properties ?? {})).toEqual(["account_id", "organization_id"]);
     expect(byName.get("ep_email_template_get")!.inputSchema.required).toEqual(["template_id"]);
   });
 
@@ -366,9 +366,9 @@ describe("EP_MCP_ALLOWED_OPERATIONS and the organization tools", () => {
   });
 
   it("naming one exposes just it, and the warning asks for organization.list", () => {
-    const ops = getMcpOperations({ [MCP_ALLOWED_OPERATIONS_ENV]: `${CHATGPT_SET},ep_email_quota` });
-    expect(ops.filter((o) => o.host === "org").map((o) => o.id)).toEqual(["email.quota"]);
+    const ops = getMcpOperations({ [MCP_ALLOWED_OPERATIONS_ENV]: `${CHATGPT_SET},ep_email_usage` });
+    expect(ops.filter((o) => o.host === "org").map((o) => o.id)).toEqual(["email.usage"]);
     expect(missingTargetListings(ops)).toEqual(["organization.list"]);
-    expect(missingTargetListings(getMcpOperations({ [MCP_ALLOWED_OPERATIONS_ENV]: "email.quota,organization.list" }))).toEqual([]);
+    expect(missingTargetListings(getMcpOperations({ [MCP_ALLOWED_OPERATIONS_ENV]: "email.usage,organization.list" }))).toEqual([]);
   });
 });

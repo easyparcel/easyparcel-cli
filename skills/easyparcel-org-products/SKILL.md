@@ -64,7 +64,7 @@ ep whatsapp message-stats --data '{"date_from":"2026-11-01","date_to":"2026-11-3
 
 ## Email (`ep email …`)
 ```
-ep email quota
+ep email usage
 ep email template-list                                # templates[].id, templates[].template_invoke_name
 ep email template-get --data '{"template_id":12}'
 ep email template-create --data '{"name":"Order shipped","subject":"Your order shipped","html_content":"<p>Hi {{name}}</p>"}'

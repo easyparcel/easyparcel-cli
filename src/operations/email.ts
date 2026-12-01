@@ -26,13 +26,14 @@ const templateIdEdge = { param: "template_id", from: "email.template-list", fiel
 export const emailOperations: Operation[] = [
   {
     ...email,
-    id: "email.quota",
-    command: "quota",
-    summary: "Email quota and plan limits of the organization",
+    id: "email.usage",
+    command: "usage",
+    aliases: ["quota"],
+    summary: "What the organization has sent this period against its plan limits",
     method: "GET",
-    path: `${PREFIX}/quota`,
+    path: `${PREFIX}/usage`,
     body: "none",
-    examples: ["ep email quota --organization ABCDEF"],
+    examples: ["ep email usage --organization ABCDEF"],
   },
   {
     ...email,
@@ -155,7 +156,7 @@ export const emailOperations: Operation[] = [
     command: "send",
     summary: "Send an email",
     description:
-      "Counts against the monthly quota (`ep email quota`). The sender address must be on a domain verified in the portal. " +
+      "Counts against the monthly quota (`ep email usage`). The sender address must be on a domain verified in the portal. " +
       "Needs `html` or `text`.",
     method: "POST",
     path: `${PREFIX}/send`,

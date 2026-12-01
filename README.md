@@ -165,7 +165,7 @@ ep org use ABCDEF            # or --organization ABCDEF on each command
 | WhatsApp numbers, usage, templates | `ep whatsapp info`, `ep whatsapp template-list --data '{"status":"APPROVED"}'` |
 | Send a WhatsApp template | `ep whatsapp send-template --data '{"template_name":"order_update","recipients":["+60123456789"]}'` |
 | What was sent, and how it went | `ep whatsapp history`, `ep whatsapp batch-list`, `ep whatsapp message-stats` |
-| Email quota, templates, contacts | `ep email quota`, `ep email template-list`, `ep email contact-list` |
+| Email usage, templates, contacts | `ep email usage`, `ep email template-list`, `ep email contact-list` |
 | Send an email | `ep email send --data @email.json` or `ep email send-template --data @send.json` |
 | Email results | `ep email send-history`, `ep email stats-summary --data '{"date_from":"2026-11-01","date_to":"2026-11-30"}'` |
 | Workflows and their runs | `ep workflow list`, `ep workflow run-list --data '{"status":"failed"}'` |
