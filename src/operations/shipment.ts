@@ -64,7 +64,7 @@ export const shipmentOperations: Operation[] = [
               height: num("cm"),
               length: num("cm"),
               parcel_value: num("Declared value (for insurance/DDP)"),
-              parcel_category_id: num("From `ep shipment parcel-categories` (DDP)"),
+              parcel_category_id: num("Parcel category id, for DDP"),
             },
             ["sender", "receiver", "weight"],
           ),
@@ -103,13 +103,13 @@ export const shipmentOperations: Operation[] = [
     command: "coupon-list",
     summary: "List coupons applicable to a prospective shipment",
     description:
-      "Returns coupon codes valid for the given shipment payload. NOTE: documented as GET but requires a full shipment body (same shape as submit-orders).",
+      "Returns coupon codes valid for the given shipment payload. Needs a full shipment body, the same shape as an order.",
     method: "GET",
     path: "shipment/get_coupon_list",
     body: "json",
     bodyRequired: true,
     docNote: "GET-with-body endpoint. The CLI sends the JSON body on a GET request.",
-    schema: obj({ shipment: arr(obj({ service_id: str("From `ep shipment quote`") }), "Same shape as submit-orders shipment[].") }, ["shipment"]),
+    schema: obj({ shipment: arr(obj({ service_id: str("The service_id of a rate quote") }), "Same shape as the shipment[] of an order.") }, ["shipment"]),
     prerequisites: [{ param: "shipment[].service_id", from: "shipment.quote", field: "[].quotations[].courier.service_id" }],
     provides: ["coupons[].coupon_code"],
   },
@@ -122,7 +122,8 @@ export const shipmentOperations: Operation[] = [
     topLevelAlias: "ship",
     summary: "Submit (create & pay) one or more shipment orders",
     description:
-      "Creates standard shipment orders and deducts the cost from your wallet. Returns AWB numbers and label URLs. Supports COD, insurance, tracking notifications, awb branding and coupons. Use --dry-run to preview the request body without sending.",
+      "Creates standard shipment orders and deducts the cost from your EasyParcel credit. Returns AWB numbers and label URLs. Supports COD, insurance, tracking notifications, awb branding and coupons.",
+    docNote: "Use --dry-run to preview the request body without sending.",
     method: "POST",
     path: "shipment/submit_orders",
     mutating: true,
@@ -130,12 +131,12 @@ export const shipmentOperations: Operation[] = [
     bodyRequired: true,
     schema: obj(
       {
-        coupon_codes: arr(str(), "Optional coupon codes to apply (from `ep shipment coupon-list`)."),
+        coupon_codes: arr(str(), "Optional coupon codes to apply."),
         shipment: arr(
           obj(
             {
               reference: str("Your reference"),
-              service_id: str("From `ep shipment quote` (quotations[].courier.service_id), e.g. EP-CS0XXXXXX"),
+              service_id: str("The service_id of a rate quote, e.g. EP-CS0XXXXXX"),
               collection_date: str("YYYY-MM-DD"),
               customer_reference_no: str(),
               weight: num("kg"),
@@ -150,7 +151,7 @@ export const shipmentOperations: Operation[] = [
               // insurance[] sent here with the courier's mandatory cover plus EasyCover.
               insurance: arr(
                 obj(
-                  { insurance_service_id: str("From `ep shipment insurance-quote`"), charge_amount: num(), currency_code: str() },
+                  { insurance_service_id: str("The service id of an insurance quote"), charge_amount: num(), currency_code: str() },
                   ["insurance_service_id"],
                 ),
                 "Ignored by API 2026-03 (insurance is set from the courier's mandatory cover plus feature.add_on_easy_cover).",
@@ -217,7 +218,7 @@ export const shipmentOperations: Operation[] = [
     command: "list",
     topLevelAlias: "shipments",
     summary: "List shipments (newest first), with filters and cursor paging",
-    description: "Cursor-paginated. Use --page-all to fetch every page, --page-limit N to cap pages.",
+    docNote: "Use --page-all to fetch every page, --page-limit N to cap pages.",
     method: "POST",
     path: "shipment/list",
     body: "json",
@@ -258,7 +259,8 @@ export const shipmentOperations: Operation[] = [
     command: "cancel",
     summary: "Cancel one or more shipments (bulk)",
     description:
-      "Cancellable only within 7 days of the collection date and before driver pickup; refunds to your credit wallet. Returns HTTP 200 even if some items fail — check each item's status. Use --dry-run to preview.",
+      "Cancellable only within 7 days of the collection date and before driver pickup; the cost is refunded to your EasyParcel credit. Each item in the response has its own status, and some can fail while others succeed.",
+    docNote: "Use --dry-run to preview.",
     method: "POST",
     path: "shipment/cancel",
     mutating: true,
@@ -312,7 +314,7 @@ export const shipmentOperations: Operation[] = [
           obj(
             {
               courier_id: str(),
-              courier_service_id: str("Optional: the quoted service id, from `ep shipment quote`"),
+              courier_service_id: str("Optional: the service_id of a rate quote"),
               currency_code: str(),
               from_postcode: str(),
               from_country: str("ISO alpha-2"),
@@ -356,7 +358,7 @@ export const shipmentOperations: Operation[] = [
     aliases: ["parcel-category-list"],
     summary: "List parcel categories (ids for DDP quotes and orders)",
     description:
-      "Returns { id, name } per parcel category. Use the id as shipment[].parcel_category_id when quoting and as feature.courier_ddp.parcel_category_id when submitting a DDP shipment.",
+      "Returns { id, name } per parcel category. The id is the parcel_category_id of a DDP quote or order.",
     method: "GET",
     path: "parcel_category/list",
     body: "none",
@@ -378,7 +380,7 @@ export const shipmentOperations: Operation[] = [
     docNote: "GET-with-body endpoint. The CLI sends the JSON body on a GET request.",
     schema: obj(
       {
-        awb: arr(str(), "AWB numbers (from `ep shipment list` / `ep shipment submit`)"),
+        awb: arr(str(), "AWB numbers of your shipments"),
         awb_rename: { type: "object", additionalProperties: { type: "string" }, description: "Optional { <awb>: <file label> } map" },
       },
       ["awb"],

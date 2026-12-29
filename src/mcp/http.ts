@@ -190,6 +190,7 @@ export async function startHttpMcpServer(opts: HttpMcpOptions): Promise<HttpMcpS
           easyparcelBaseUrl: getContext().baseUrl,
           clientId: epClientId,
           clientSecret: epClientSecret,
+          endpoint,
           store: oauthStore,
           trustedRedirectHosts: extraTrustedHosts.length
             ? [...DEFAULT_TRUSTED_REDIRECT_HOSTS, ...extraTrustedHosts]

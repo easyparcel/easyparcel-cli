@@ -103,10 +103,10 @@ describe("prerequisites on every surface", () => {
     expect(buildLongHelp(getOperation("account.list")!)).not.toContain("Before you call this");
   });
 
-  it("MCP tool descriptions end with the prerequisites sentence", () => {
+  it("MCP tool descriptions end with the value-sources sentence", () => {
     const text = toolDescription(submit);
-    expect(text).toContain("Prerequisites: shipment[].service_id from ep_shipment_quote ([].quotations[].courier.service_id)");
-    expect(text).toContain("account_id from ep_account_list ([].account_id) when the login covers all your accounts");
+    expect(text).toContain("Value sources: shipment[].service_id is in the shipment quote result ([].quotations[].courier.service_id)");
+    expect(text).toContain("account_id is in the account list result ([].account_id) when the login covers all your accounts");
     expect(mcpPrerequisiteText(getOperation("organization.list")!)).toBeUndefined();
   });
 
@@ -166,7 +166,8 @@ describe("error hints", () => {
     const einvoice = getOperation("einvoice.submit")!;
     expect(prerequisiteHint(einvoice, env(400, "Invalid input Error", ["The tin no field is required."]))).toBeUndefined();
     expect(buildLongHelp(einvoice)).toMatch(/tin_no\s+← run ep einvoice verify-access first/);
-    expect(toolDescription(einvoice)).toContain("tin_no: call ep_einvoice_verify_access first");
+    // a check to run is CLI advice; MCP descriptions carry only values another result supplies
+    expect(toolDescription(einvoice)).not.toMatch(/verify_access|call .* first/);
   });
 
   it("does not match a longer field name, other statuses, or the target params", () => {

@@ -102,16 +102,17 @@ export function prerequisiteLines(op: Operation): string[] {
   });
 }
 
-/** The prerequisite sentence appended to an MCP tool description. */
+/**
+ * The sentence in an MCP tool description that says where id-like values come from. It states facts
+ * and names no tool: connector directories reject descriptions that direct the model to call other
+ * tools. Edges without a field are a check to run, not a value, so they stay CLI-only.
+ */
 export function mcpPrerequisiteText(op: Operation): string | undefined {
-  const edges = prerequisitesOf(op);
+  const edges = prerequisitesOf(op).filter((e) => e.field);
   if (!edges.length) return undefined;
   const parts = edges.map((e) => {
-    const from = getOperation(e.from);
-    const tool = from ? mcpToolName(from) : e.from;
-    let t = e.field ? `${e.param} from ${tool} (${e.field})` : `${e.param}: call ${tool} first`;
-    if (e.when) t += ` when ${e.when}`;
-    return t;
+    const source = e.from.replace(/[.-]/g, " "); // "shipment.quote" → "shipment quote"
+    return `${e.param} is in the ${source} result (${e.field})${e.when ? ` when ${e.when}` : ""}`;
   });
-  return `Prerequisites: ${parts.join("; ")}.`;
+  return `Value sources: ${parts.join("; ")}.`;
 }

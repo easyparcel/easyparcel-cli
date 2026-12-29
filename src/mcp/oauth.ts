@@ -16,7 +16,7 @@ import type { OAuthStore } from "./store";
  * Bearer, which the per-session Server uses directly against the EasyParcel API.
  *
  * Endpoints served:
- *   GET  /.well-known/oauth-protected-resource   (RFC 9728)
+ *   GET  /.well-known/oauth-protected-resource   (RFC 9728; also with the MCP path appended)
  *   GET  /.well-known/oauth-authorization-server (RFC 8414)
  *   POST /register                               (RFC 7591 dynamic client registration)
  *   GET  /authorize                              (authorization endpoint, PKCE required)
@@ -37,6 +37,8 @@ export interface OAuthProxyOptions {
   clientSecret?: string;
   /** Advertised scopes (EasyParcel has no granular scopes; informational). */
   scopes?: string[];
+  /** Path of the MCP endpoint, e.g. "/mcp". The advertised `resource` is the public base plus this. */
+  endpoint: string;
   /** Backing store for registered clients, pending auths and one-time codes (in-memory or Redis). */
   store: OAuthStore;
   /**
@@ -195,14 +197,18 @@ export interface OAuthProxy {
   resourceMetadataUrl(publicBase: string): string;
 }
 
+const RESOURCE_METADATA_PATH = "/.well-known/oauth-protected-resource";
+
 export function createOAuthProxy(opts: OAuthProxyOptions): OAuthProxy {
   const store = opts.store;
   const scopes = opts.scopes ?? ["easyparcel"];
   const trustedRedirectHosts = opts.trustedRedirectHosts ?? DEFAULT_TRUSTED_REDIRECT_HOSTS;
   // TTLs are enforced by the store (in-memory expiry or Redis PX); no manual sweep needed.
 
+  const endpointPath = opts.endpoint === "/" ? "" : opts.endpoint;
+
   function resourceMetadataUrl(publicBase: string): string {
-    return `${publicBase}/.well-known/oauth-protected-resource`;
+    return `${publicBase}${RESOURCE_METADATA_PATH}`;
   }
 
   async function tryHandle(
@@ -215,9 +221,11 @@ export function createOAuthProxy(opts: OAuthProxyOptions): OAuthProxy {
     const method = req.method ?? "GET";
 
     // --- Protected Resource Metadata (RFC 9728) ---
-    if (path === "/.well-known/oauth-protected-resource") {
+    // `resource` must equal the URL users enter for the server, path included. Clients that probe
+    // instead of following WWW-Authenticate try the path-suffixed document first (RFC 9728 §3.1).
+    if (path === RESOURCE_METADATA_PATH || path === `${RESOURCE_METADATA_PATH}${endpointPath}`) {
       sendJson(res, 200, {
-        resource: publicBase,
+        resource: `${publicBase}${endpointPath}`,
         authorization_servers: [publicBase],
         bearer_methods_supported: ["header"],
         scopes_supported: scopes,
