@@ -42,6 +42,7 @@ export function rawRequest(urlStr: string, opts: RawRequestOptions): Promise<Raw
     const req = lib.request(url, { method: opts.method, headers }, (res) => {
       const chunks: Buffer[] = [];
       res.on("data", (c) => chunks.push(c as Buffer));
+      res.on("error", reject);
       res.on("end", () => {
         resolve({
           status: res.statusCode ?? 0,

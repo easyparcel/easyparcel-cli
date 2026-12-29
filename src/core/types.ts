@@ -72,5 +72,7 @@ export interface Envelope<T = unknown> {
   error?: unknown;
   /** HTTP status attached by the client (may differ from status_code). */
   _http_status?: number;
+  /** On a 429: how long the API asked to wait, from Retry-After. */
+  _retry_after_seconds?: number;
   [k: string]: unknown;
 }

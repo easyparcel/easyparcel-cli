@@ -8,7 +8,7 @@ import { envelopeCode, targetErrorHint } from "../core/target";
 import { getProfileCredentials, loadStore } from "../core/credentials";
 import { decodeJwtPayload } from "../core/jwt";
 import { cliCommand, targetScope } from "../operations";
-import { prerequisiteHint } from "./hints";
+import { prerequisiteHint, rateLimitHint } from "./hints";
 import type { RuntimeContext } from "../core/context";
 import type { Operation } from "../operations/types";
 import type { Envelope } from "../core/types";
@@ -43,6 +43,7 @@ export async function executeOperation(ctx: RuntimeContext, op: Operation, input
           path: op.path,
           versioned: op.versioned !== false,
           auth: op.auth !== false,
+          repeatable: !op.mutating,
           accessToken: input.accessToken,
           headers: input.headers,
           target: op.target !== false,
@@ -58,6 +59,7 @@ export async function executeOperation(ctx: RuntimeContext, op: Operation, input
     path: op.path,
     versioned: op.versioned !== false,
     auth: op.auth !== false,
+    repeatable: !op.mutating,
     accessToken: input.accessToken,
     headers: input.headers,
     target: op.target !== false,
@@ -111,6 +113,8 @@ export function reportEnvelope(ctx: RuntimeContext, env: Envelope, columns?: str
       process.exitCode = exitCodeForStatus(status);
       log.error(friendlyError(env));
     }
+    const wait = rateLimitHint(env);
+    if (wait) log.info(wait);
     const hint = op ? prerequisiteHint(op, env, "cli") : undefined;
     if (hint) log.info(hint);
     log.debug(`envelope: ${JSON.stringify(env)}`);
