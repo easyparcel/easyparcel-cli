@@ -23,7 +23,7 @@ export const einvoiceOperations: Operation[] = [
     command: "submit",
     summary: "Submit one or more Malaysia e-invoices to LHDN MyInvois (bulk)",
     description:
-      "Times must be UTC; currency must be MYR. state_code is a 2-digit NUMERIC code (e.g. 07 for Penang) — different from the ISO 3166-2 codes used elsewhere.",
+      "Times must be UTC; currency must be MYR. state_code is a 2-digit NUMERIC code (e.g. 07 for Penang) — different from the ISO 3166-2 codes used elsewhere. Needs the tin_no, id_no and id_type of a taxpayer that passes MyInvois access verification.",
     method: "POST",
     path: "einvoice/malaysia/submit",
     mutating: true,

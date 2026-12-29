@@ -50,7 +50,7 @@ export const accountOperations: Operation[] = [
     group: "account",
     command: "wallet",
     topLevelAlias: "wallet",
-    summary: "Get credit wallet and free-credit balances",
+    summary: "Get credit and free-credit balances",
     method: "GET",
     path: "wallet",
     body: "none",
@@ -62,8 +62,8 @@ export const accountOperations: Operation[] = [
     command: "list",
     summary: "List the shipping accounts this login can act on",
     description:
-      "Shipping accounts this login reaches (owner seats for an all-accounts login or a personal access token). " +
-      "Name one per call with --account <id> (MCP: account_id), or store a default with `ep account use <id>`.",
+      "Shipping accounts this login reaches (owner seats for an all-accounts login or a personal access token), each with its account_id.",
+    docNote: "Name one per call with --account <id>, or store a default with `ep account use <id>`.",
     method: "GET",
     path: "account/list_accounts",
     body: "none",

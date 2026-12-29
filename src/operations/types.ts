@@ -78,7 +78,8 @@ export interface Operation {
   topLevelAlias?: string;
   /** Extra CLI usage examples. */
   examples?: string[];
-  /** Known doc caveat surfaced in help (e.g. GET-with-body quirk). */
+  /** CLI-only note shown in help and `ep describe` (flags, GET-with-body quirk). Never sent to MCP clients:
+   *  what a tool does belongs in `description`, worded for both surfaces. */
   docNote?: string;
   /** false = listing call that needs no target: the context's default account / organization
    *  is not sent (an explicit MCP account_id / organization_id still is). */

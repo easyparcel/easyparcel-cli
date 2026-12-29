@@ -33,11 +33,11 @@ const ENVELOPE_OUTPUT_SCHEMA: Record<string, unknown> = {
 const TARGET_PROPERTIES: Record<string, unknown> = {
   account_id: {
     type: ["string", "number"],
-    description: "Shipping account to act on. List them with ep_account_list.",
+    description: "Shipping account to act on (an account_id). Needed when the login covers all your accounts.",
   },
   organization_id: {
     type: "string",
-    description: "Organization to act on (id or 6-letter ref). List them with ep_organization_list.",
+    description: "Organization to act on (id or 6-letter ref).",
   },
 };
 
@@ -80,14 +80,15 @@ export interface BuildServerOptions {
   operations?: Operation[];
 }
 
+/** What the tool does, as plain facts: no CLI wording and no instructions about other tools (see the
+ *  directory-compliance tests). */
 export function toolDescription(op: Operation): string {
   const parts = [op.summary + "."];
   if (op.description) parts.push(op.description);
   parts.push(`Endpoint: ${op.method} /open_api/{version}/${op.path}.`);
   if (op.body !== "none") parts.push("The tool arguments ARE the JSON request body (except account_id / organization_id, which pick the target).");
   if (op.pagination) parts.push("Cursor-paginated; pass the cursor field to page.");
-  if (op.docNote) parts.push(`Note: ${op.docNote}`);
-  if (op.mutating) parts.push("MUTATING: this creates/cancels orders and may charge your wallet.");
+  if (op.mutating) parts.push("This is a write operation.");
   const prereq = mcpPrerequisiteText(op);
   if (prereq) parts.push(prereq);
   return parts.join(" ");

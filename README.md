@@ -141,7 +141,7 @@ Before you call this (fetch these values first, never guess them):
   awb_numbers  ← ep shipment details  ([].shipment_details.awb_number)  when you only have the shipment number
   account_id   ← ep account list  ([].account_id)  when the login covers all your accounts. Pass it as --account <id> (MCP: account_id).
 ```
-The same edges are in `ep describe` (`prerequisites`) and in every MCP tool description.
+The same edges are in `ep describe` (`prerequisites`), and MCP tool descriptions say which result each value is in.
 
 ---
 

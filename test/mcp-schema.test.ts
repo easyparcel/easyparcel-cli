@@ -38,7 +38,7 @@ describe("MCP tool schemas", () => {
       const schema = toolInputSchema(op) as { properties: Record<string, any>; required?: string[] };
       expect(schema.properties.account_id, op.id).toBeDefined();
       expect(schema.properties.organization_id, op.id).toBeDefined();
-      expect(schema.properties.account_id.description).toBe("Shipping account to act on. List them with ep_account_list.");
+      expect(schema.properties.account_id.description).toBe("Shipping account to act on (an account_id). Needed when the login covers all your accounts.");
       expect(schema.required ?? []).not.toContain("account_id");
       expect(schema.required ?? []).not.toContain("organization_id");
     }
@@ -58,15 +58,15 @@ describe("MCP tool schemas", () => {
 });
 
 describe("MCP tool prerequisites", () => {
-  it("tool descriptions name the tools that supply their inputs", async () => {
+  it("tool descriptions say which result supplies their inputs", async () => {
     const client = await connect(buildServer());
     const { tools } = await client.listTools();
     const desc = (name: string) => tools.find((t) => t.name === name)!.description ?? "";
-    expect(desc("ep_shipment_submit")).toContain("Prerequisites: shipment[].service_id from ep_shipment_quote");
-    expect(desc("ep_shipment_track")).toContain("awb_numbers from ep_shipment_list ([].awb_number)");
-    expect(desc("ep_ondemand_order")).toContain("metadata.quotationId from ep_ondemand_quote");
-    expect(desc("ep_account_wallet")).toContain("account_id from ep_account_list");
-    expect(desc("ep_account_list")).not.toContain("Prerequisites:");
+    expect(desc("ep_shipment_submit")).toContain("Value sources: shipment[].service_id is in the shipment quote result");
+    expect(desc("ep_shipment_track")).toContain("awb_numbers is in the shipment list result ([].awb_number)");
+    expect(desc("ep_ondemand_order")).toContain("metadata.quotationId is in the ondemand quote result");
+    expect(desc("ep_account_wallet")).toContain("account_id is in the account list result");
+    expect(desc("ep_account_list")).not.toContain("Value sources:");
   });
 
   it("a failed call whose error names a prerequisite gets the hint", async () => {

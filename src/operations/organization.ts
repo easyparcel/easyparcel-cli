@@ -20,8 +20,8 @@ export const organizationOperations: Operation[] = [
     command: "list",
     summary: "List the organizations you belong to",
     description:
-      "Organizations where you are an active member, with your role and the products they hold (WhatsApp, AI agent). " +
-      "Name one per call with --organization <id|ref> (MCP: organization_id), or store a default with `ep org use <id|ref>`.",
+      "Organizations where you are an active member, with your role and the products they hold (WhatsApp, AI agent).",
+    docNote: "Name one per call with --organization <id|ref>, or store a default with `ep org use <id|ref>`.",
     method: "GET",
     path: "organization/list",
     body: "none",
