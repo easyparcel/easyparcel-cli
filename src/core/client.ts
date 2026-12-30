@@ -20,6 +20,9 @@ export interface ApiRequestOptions {
   /** Prefix with /open_api/{api_version}/ (default true). */
   versioned?: boolean;
   retries?: number;
+  /** Sending the request twice has the same effect as once, so it may be sent again when the outcome
+   *  of the first is unknown (timeout, dropped connection). Default: true for GET, false otherwise. */
+  repeatable?: boolean;
   /** Use this bearer token instead of the stored/profile token (per-request auth,
    *  e.g. the HTTP MCP server serving multiple users). Disables auto-refresh. */
   accessToken?: string;
@@ -63,16 +66,38 @@ function truncate(s: string, max = 2000): string {
   return s.length > max ? s.slice(0, max) + `…(+${s.length - max} bytes)` : s;
 }
 
-async function callWithBackoff(fn: () => Promise<RawResponse>, retries: number): Promise<RawResponse> {
+/** Most time one call spends waiting for a rate limit. Past it the 429 goes back to the caller:
+ *  the API can ask for hours, and nobody is still waiting for the answer by then. */
+const MAX_RATE_LIMIT_WAIT_MS = 60_000;
+
+/** The request never reached the API, so sending it again cannot repeat its effect. */
+const NOT_SENT = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "ENETUNREACH", "EHOSTUNREACH"]);
+
+function neverSent(e: unknown): boolean {
+  return NOT_SENT.has((e as NodeJS.ErrnoException)?.code ?? "");
+}
+
+/** Retry-After in ms, when the header is a positive number of seconds. */
+function retryAfterMs(res: RawResponse): number | undefined {
+  const seconds = Number(res.headers["retry-after"]);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : undefined;
+}
+
+async function callWithBackoff(
+  fn: () => Promise<RawResponse>,
+  retries: number,
+  repeatable: boolean,
+): Promise<RawResponse> {
   let attempt = 0;
+  let waited = 0;
   let lastErr: unknown;
   while (attempt <= retries) {
     try {
       const res = await fn();
       if (res.status === 429 && attempt < retries) {
-        const retryAfter = Number(res.headers["retry-after"]);
-        const delay =
-          Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : Math.min(1000 * 2 ** attempt, 8000);
+        const delay = retryAfterMs(res) ?? Math.min(1000 * 2 ** attempt, 8000);
+        if (waited + delay > MAX_RATE_LIMIT_WAIT_MS) return res;
+        waited += delay;
         log.warn(`rate limited (429) — retrying in ${delay}ms (attempt ${attempt + 1}/${retries})`);
         await sleep(delay);
         attempt++;
@@ -80,6 +105,14 @@ async function callWithBackoff(fn: () => Promise<RawResponse>, retries: number):
       }
       return res;
     } catch (e) {
+      if (!repeatable && !neverSent(e)) {
+        throw new CliError(
+          `No answer from EasyParcel (${(e as Error).message}). The request may or may not have gone through, ` +
+            `so it was not sent again. Check whether it took effect before repeating it.`,
+          ExitCode.NETWORK,
+          e,
+        );
+      }
       lastErr = e;
       if (attempt >= retries) break;
       const delay = Math.min(500 * 2 ** attempt, 8000);
@@ -110,7 +143,8 @@ function parseEnvelope(res: RawResponse): Envelope {
 /**
  * Perform an authenticated EasyParcel API request and return the parsed
  * response envelope. Handles version prefixing, bearer auth, a single
- * transparent token-refresh on 401, and 429/network backoff.
+ * transparent token-refresh on 401, and 429/network backoff. A request that is
+ * not `repeatable` is never sent again once it may have reached the API.
  *
  * Note: this does NOT throw on API-level errors (4xx envelopes / per-item
  * batch errors). It returns the envelope so callers can surface the full,
@@ -144,17 +178,21 @@ export async function apiRequest<T = unknown>(
     return rawRequest(url, { method: opts.method, headers, body: bodyStr, timeoutMs: ctx.timeoutMs });
   };
 
-  let res = await callWithBackoff(() => doCall(token), opts.retries ?? ctx.retries);
+  const retries = opts.retries ?? ctx.retries;
+  const repeatable = opts.repeatable ?? opts.method === "GET";
+  let res = await callWithBackoff(() => doCall(token), retries, repeatable);
 
   if (res.status === 401 && auth && !opts.accessToken) {
     const refreshed = await doRefresh(ctx);
     if (refreshed) {
       token = refreshed;
-      res = await callWithBackoff(() => doCall(token), opts.retries ?? ctx.retries);
+      res = await callWithBackoff(() => doCall(token), retries, repeatable);
     }
   }
 
   const env = parseEnvelope(res) as Envelope<T>;
+  const retryMs = res.status === 429 ? retryAfterMs(res) : undefined;
+  if (retryMs) env._retry_after_seconds = Math.ceil(retryMs / 1000);
   if (env.request_id) log.debug(`request_id=${env.request_id}`);
   return env;
 }

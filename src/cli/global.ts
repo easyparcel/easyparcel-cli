@@ -21,7 +21,7 @@ export function addGlobalOptions(cmd: Command, opts: { includeColor?: boolean } 
     .option("--dry-run", "Mutating commands: print the request instead of sending it")
     .option("--fail-on-item-error", "Exit non-zero if any batch item fails")
     .option("--timeout <seconds>", "Request timeout in seconds")
-    .option("--retries <n>", "Retry attempts on 429 / network errors")
+    .option("--retries <n>", "Retry attempts on 429 / network errors (a write that may have gone through is never re-sent)")
     .option("--page-all", "Auto-paginate list endpoints (fetch every page)")
     .option("--page-limit <n>", "Max pages to fetch with --page-all")
     .option("--page-delay <ms>", "Delay between paginated requests (ms)")

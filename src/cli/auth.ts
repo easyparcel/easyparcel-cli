@@ -278,6 +278,7 @@ async function authorizeAllAccounts(
         method: "POST",
         path: "account/switch_token",
         body: { account_id: acc.account_id },
+        repeatable: true,
         target: false,
       });
       const data = env.data as any;
@@ -815,7 +816,7 @@ async function syncAccountsAction(opts: Record<string, any>): Promise<void> {
   const added: Array<{ account: unknown; account_id: number | string; profile: string }> = [];
   const failed: Array<{ account_id: number | string; reason: string }> = [];
   for (const acc of plan.add) {
-    const env = await apiRequest(ctx, { method: "POST", path: "account/switch_token", body: { account_id: acc.account_id }, target: false });
+    const env = await apiRequest(ctx, { method: "POST", path: "account/switch_token", body: { account_id: acc.account_id }, repeatable: true, target: false });
     const data = env.data as any;
     if ((env.status_code ?? 0) >= 400 || !data || !data.access_token) {
       failed.push({ account_id: acc.account_id, reason: env.message || "could not mint token" });

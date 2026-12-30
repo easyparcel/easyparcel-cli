@@ -5,7 +5,7 @@ import { mcpToolName, mcpPrerequisiteText } from "../operations";
 import { getMcpOperations, missingTargetListingsWarning } from "./operations";
 import type { Operation } from "../operations/types";
 import { executeOperation } from "../cli/run";
-import { prerequisiteHint } from "../cli/hints";
+import { prerequisiteHint, rateLimitHint } from "../cli/hints";
 import { collectItemErrors, effectiveStatus } from "../core/envelope";
 import { getContext } from "../core/context";
 import { CliError } from "../core/errors";
@@ -147,6 +147,8 @@ export function buildServer(authToken?: string | (() => string | undefined), opt
       if (isError) summaryLines.push(`API status ${status}${env.message ? `: ${env.message}` : ""}`);
       const hint = isError ? targetErrorHint(env, "mcp") : undefined;
       if (hint) summaryLines.push(hint.message);
+      const wait = rateLimitHint(env);
+      if (wait) summaryLines.push(wait);
       const edgeHint = prerequisiteHint(op, env, "mcp");
       if (edgeHint) summaryLines.push(edgeHint);
       if (itemErrors.length) {

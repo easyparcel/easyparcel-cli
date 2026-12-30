@@ -73,3 +73,12 @@ export function prerequisiteHint(op: Operation, env: Envelope, surface: "cli" | 
   }
   return `hint: ${leaf} comes from \`${cliCommand(edge.from)}\` — run that first.`;
 }
+
+/** When to try again, for a rate-limited call whose response said so. */
+export function rateLimitHint(env: Envelope): string | undefined {
+  const seconds = env._retry_after_seconds;
+  if (!seconds) return undefined;
+  const [n, unit] =
+    seconds < 90 ? [seconds, "second"] : seconds < 5400 ? [Math.round(seconds / 60), "minute"] : [Math.round(seconds / 3600), "hour"];
+  return `Rate limit reached. Try again in about ${n} ${unit}${n === 1 ? "" : "s"}.`;
+}
