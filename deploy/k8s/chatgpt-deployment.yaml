@@ -22,7 +22,7 @@ spec:
     spec:
       containers:
         - name: mcp
-          image: easyparcel-registry-vpc.ap-southeast-3.cr.aliyuncs.com/easyparcel-production/easyparcel-mcp:0.1.15
+          image: easyparcel-registry-vpc.ap-southeast-3.cr.aliyuncs.com/easyparcel-production/easyparcel-mcp:0.1.16
           imagePullPolicy: IfNotPresent
           args:
             - mcp
